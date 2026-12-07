@@ -5717,7 +5717,131 @@
     const landGroundMaterial = new THREE.MeshStandardMaterial({ color: 0x607a50, roughness: 1 });
     const landRoadMaterial = new THREE.MeshStandardMaterial({ color: 0x373a3a, roughness: 0.95 });
     let activeVehicleModel = null;
+    const gameModelTemplates = Object.create(null);
+    const gameIslandDecorations = [];
+    const decoratedGameModels = new Set();
     scene.add(landVehicleRoot);
+
+    function fitGameModel(source, targetSize) {
+      const model = source.clone(true);
+      model.updateMatrixWorld(true);
+      const originalBounds = new THREE.Box3().setFromObject(model);
+      const originalSize = originalBounds.getSize(new THREE.Vector3());
+      const fitScale = Math.min(
+        targetSize.x / Math.max(originalSize.x, 0.001),
+        targetSize.y / Math.max(originalSize.y, 0.001),
+        targetSize.z / Math.max(originalSize.z, 0.001)
+      );
+      model.scale.multiplyScalar(fitScale);
+      model.updateMatrixWorld(true);
+      const fittedBounds = new THREE.Box3().setFromObject(model);
+      const center = fittedBounds.getCenter(new THREE.Vector3());
+      model.position.x -= center.x;
+      model.position.y -= fittedBounds.min.y;
+      model.position.z -= center.z;
+      model.traverse((part) => {
+        if (part.isMesh) {
+          part.castShadow = true;
+          part.receiveShadow = true;
+        }
+      });
+      return model;
+    }
+
+    function addBundledModelDecorations(key) {
+      if (decoratedGameModels.has(key)) return;
+      decoratedGameModels.add(key);
+      const source = gameModelTemplates[key];
+      if (!source) return;
+
+      if (key === 'house') {
+        const houseSpots = [
+          [-72, -58], [43, -73], [78, -31],
+          [75, 42], [-39, 78], [-82, 24],
+        ];
+        houseSpots.forEach((spot, index) => {
+          const x = landCenterX + spot[0];
+          const z = spot[1];
+          const ground = sampleLandHeight(x, z);
+          if (ground === null) return;
+          const house = fitGameModel(source, new THREE.Vector3(14, 14, 14));
+          house.position.set(x, ground, z);
+          house.rotation.y = (index % 4) * Math.PI / 2;
+          scene.add(house);
+          cityBuildingBounds.push({ x, z, halfX: 6, halfZ: 6 });
+        });
+      } else if (key === 'trees') {
+        gameIslandDecorations.forEach((island, index) => {
+          for (let treeIndex = 0; treeIndex < 1; treeIndex++) {
+            const angle = island.seed * 1.31 + (treeIndex + index * 0.35) * Math.PI;
+            const tree = fitGameModel(source, new THREE.Vector3(7, 13, 7));
+            const distance = island.radius * (0.25 + treeIndex * 0.22);
+            const crownRadius = island.radius * 0.74;
+            const crownHeight = crownRadius * 0.62 * Math.sqrt(1 - (distance / crownRadius) ** 2);
+            tree.position.set(
+              Math.cos(angle) * distance,
+              island.radius * 0.22 - 0.65 + crownHeight,
+              Math.sin(angle) * distance
+            );
+            island.root.add(tree);
+          }
+        });
+      } else if (key === 'palm') {
+        for (let index = 0; index < 8; index++) {
+          const angle = index * Math.PI * 2 / 8;
+          const x = landCenterX + Math.cos(angle) * landRadius * 0.76;
+          const z = Math.sin(angle) * landRadius * 0.76;
+          const palm = fitGameModel(source, new THREE.Vector3(8, 15, 8));
+          palm.position.set(x, sampleLandHeight(x, z) || 0, z);
+          palm.rotation.y = -angle;
+          scene.add(palm);
+        }
+      } else if (key === 'sailboat') {
+        for (let index = 0; index < 2; index++) {
+          const angle = index * Math.PI + 0.35;
+          const x = landCenterX + Math.cos(angle) * (landRadius + 58);
+          const z = Math.sin(angle) * (landRadius + 58);
+          const boat = fitGameModel(source, new THREE.Vector3(14, 7, 11));
+          boat.position.set(x, 0, z);
+          boat.rotation.y = -angle;
+          scene.add(boat);
+        }
+      }
+    }
+
+    function loadBundledWorldModels() {
+      if (!gltfLoader) return;
+      const assets = [
+        ['sportsCar', 'sports-car.glb'],
+        ['tank', 'tank.glb'],
+        ['plane', 'airplane.glb'],
+        ['house', 'house.glb'],
+        ['trees', 'trees.glb'],
+        ['palm', 'palm-tree.glb'],
+        ['sailboat', 'sailboat.glb'],
+      ];
+      assets.forEach(([key, filename]) => {
+        const url = new URL(`./assets/models/${filename}`, document.baseURI).href;
+        gltfLoader.load(
+          url,
+          (gltf) => {
+            gameModelTemplates[key] = gltf.scene;
+            addBundledModelDecorations(key);
+            const selectedModel = key === 'sportsCar' ? 'car' : key;
+            if (gameState.vehicleType === selectedModel && selectedModel !== 'sailboat') {
+              landVehicleRoot.clear();
+              activeVehicleModel = createVehicleModel(selectedModel);
+              landVehicleRoot.add(activeVehicleModel);
+            }
+          },
+          undefined,
+          (error) => {
+            console.error(`Failed to load bundled ${filename}:`, error);
+            showToast(`Could not load ${filename}; using the built-in model instead.`);
+          }
+        );
+      });
+    }
 
     function sampleLandHeight(x, z) {
       const distance = Math.hypot(x - landCenterX, z);
@@ -5817,6 +5941,18 @@
 
     function createVehicleModel(type) {
       const root = new THREE.Group();
+      const bundledModelKey = type === 'car' ? 'sportsCar' : type;
+      if (['car', 'tank', 'plane'].includes(type) && gameModelTemplates[bundledModelKey]) {
+        root.add(fitGameModel(
+          gameModelTemplates[bundledModelKey],
+          type === 'car'
+            ? new THREE.Vector3(3.2, 2.4, 5.2)
+            : type === 'tank'
+              ? new THREE.Vector3(5.2, 3.2, 6)
+              : new THREE.Vector3(11, 3.4, 12)
+        ));
+        return root;
+      }
       const addPart = (geometry, material, x, y, z, rotation) => {
         const mesh = new THREE.Mesh(geometry, material);
         mesh.position.set(x, y, z);
@@ -5941,6 +6077,7 @@
         }
       });
       scene.add(island);
+      gameIslandDecorations.push({ root: island, x, z, radius, seed });
       return island;
     }
 
@@ -6447,6 +6584,7 @@
       createGameIsland(-116, 46, 15, 2.2);
       createGameIsland(36, -132, 21, 0.8);
       createGameIsland(-158, -117, 17, 2.9);
+      loadBundledWorldModels();
       spawnRaiderWave();
       updateGameHud(true);
     }
