@@ -104,6 +104,10 @@
 
   <!-- Main WebGL Viewport -->
   <canvas id="viewport-canvas"></canvas>
+  <div id="vehicle-interaction-prompt" class="pointer-events-none fixed bottom-8 left-1/2 z-30 hidden -translate-x-1/2 items-center gap-3 rounded-xl border border-cyan-200/30 bg-slate-950/85 px-4 py-3 text-sm text-white shadow-2xl backdrop-blur-md" role="status" aria-live="polite">
+    <kbd id="vehicle-interaction-key" class="rounded-md border border-cyan-200/50 bg-cyan-400/15 px-2 py-1 font-mono font-bold text-cyan-100">E</kbd>
+    <span id="vehicle-interaction-text">Enter vehicle</span>
+  </div>
 
   <!-- Hidden File Inputs -->
   <input type="file" id="file-input" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" class="hidden" />
@@ -203,10 +207,10 @@
     </section>
     <div role="group" aria-label="Vehicle garage" class="pointer-events-auto flex flex-wrap items-center gap-1 rounded-xl border border-cyan-300/25 bg-slate-950/80 p-1.5 backdrop-blur-xl">
       <span class="px-2 text-[10px] font-bold uppercase tracking-wider text-cyan-200">Garage</span>
-      <button type="button" class="vehicle-btn rounded-lg bg-cyan-500/25 px-2.5 py-1 text-[11px] font-semibold text-cyan-100" data-vehicle="boat">Boat [1]</button>
-      <button type="button" class="vehicle-btn rounded-lg px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:bg-white/10" data-vehicle="car">Car [2]</button>
-      <button type="button" class="vehicle-btn rounded-lg px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:bg-white/10" data-vehicle="tank">Tank [3]</button>
-      <button type="button" class="vehicle-btn rounded-lg px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:bg-white/10" data-vehicle="plane">Plane [4]</button>
+      <button type="button" title="Enter a nearby boat" class="vehicle-btn rounded-lg bg-cyan-500/25 px-2.5 py-1 text-[11px] font-semibold text-cyan-100" data-vehicle="boat">Boat</button>
+      <button type="button" title="Enter a nearby car" class="vehicle-btn rounded-lg px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:bg-white/10" data-vehicle="car">Car</button>
+      <button type="button" title="Enter a nearby tank" class="vehicle-btn rounded-lg px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:bg-white/10" data-vehicle="tank">Tank</button>
+      <button type="button" title="Enter a nearby plane" class="vehicle-btn rounded-lg px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:bg-white/10" data-vehicle="plane">Plane</button>
     </div>
 
     <!-- Quick Realism Tier Switcher (Starts at Low for Chromebooks, cranks up to Ultra Photoreal!) -->
@@ -220,10 +224,10 @@
 
     <!-- Camera & Walk Deck Mode Quick-Switcher Bar -->
     <div class="pointer-events-auto flex flex-wrap items-center gap-1 rounded-2xl border border-white/15 bg-slate-950/75 p-1.5 backdrop-blur-xl shadow-xl">
-      <span class="px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Cam [C]</span>
+      <span id="camera-controls-label" class="px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Cam [C]</span>
       <button data-cammode="orbit" class="cammode-btn rounded-xl bg-sky-500/25 border border-sky-400/40 px-2.5 py-1 text-xs font-semibold text-sky-200 transition">Orbit</button>
       <button data-cammode="chase" class="cammode-btn rounded-xl border border-transparent px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-white/10 transition">Follow Chase</button>
-      <button data-cammode="walk" class="cammode-btn rounded-xl border border-transparent px-2.5 py-1 text-xs font-medium text-emerald-300 hover:bg-emerald-500/15 transition">Walk Deck [G]</button>
+      <button id="walk-camera-mode-btn" data-cammode="walk" class="cammode-btn rounded-xl border border-transparent px-2.5 py-1 text-xs font-medium text-emerald-300 hover:bg-emerald-500/15 transition">Walk Deck [G]</button>
       <button data-cammode="fpv" class="cammode-btn rounded-xl border border-transparent px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-white/10 transition">Helm FPV</button>
       <button data-cammode="bow" class="cammode-btn rounded-xl border border-transparent px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-white/10 transition">Bow Prow</button>
       <span id="fpv-hint" class="hidden ml-auto pr-2 text-[10px] font-medium text-emerald-300">WASD: Walk • Space: Jump • Drag: Look</span>
@@ -291,6 +295,13 @@
     <!-- Scrollable Drawer Body -->
     <div class="custom-scroll flex-1 overflow-y-auto p-4 space-y-4">
 
+      <details class="rounded-xl border border-cyan-400/25 bg-slate-900/70 p-3.5">
+        <summary class="cursor-pointer text-xs font-bold uppercase tracking-wider text-cyan-200">Keyboard bindings</summary>
+        <p class="mt-1.5 text-[10px] leading-relaxed text-slate-400">Choose a row, then press the key you want. Bindings are saved on this device. Arrow keys also work for movement.</p>
+        <div id="keybinding-list" class="mt-2 space-y-1.5"></div>
+        <button id="keybindings-reset-btn" type="button" class="mt-2 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[10px] font-semibold text-slate-300 hover:bg-white/10">Restore defaults</button>
+      </details>
+
       <!-- 1. Multiplayer Fleet & Live Ocean Sharing -->
       <section class="space-y-2.5 rounded-xl border border-indigo-400/30 bg-slate-900/70 p-3.5">
         <div class="flex items-center justify-between">
@@ -320,7 +331,16 @@
           <input id="mp-color-input" type="color" value="#38bdf8" title="Fleet Pennant Color" class="h-8 w-10 cursor-pointer rounded-lg border border-white/15 bg-slate-950 p-0.5" />
         </div>
         <input id="mp-password-input" type="password" maxlength="128" placeholder="Optional shared room password" autocomplete="off" class="w-full rounded-lg border border-white/15 bg-slate-950/90 px-2.5 py-1.5 text-xs text-slate-100 focus:border-indigo-400 focus:outline-none" />
-        <p class="text-[10px] leading-relaxed text-slate-400">Host: make an invite and share it. Guest: paste the invite, make an answer, and send it back. The host pastes that answer to connect. Each guest needs a separate invite.</p>
+        <p class="text-[10px] leading-relaxed text-slate-400">Host: make an invite and share it. Guest: paste the invite, make an answer, and send it back. The host pastes that answer to connect. Each guest needs a separate invite. Both pages must stay open.</p>
+        <details class="rounded-lg border border-white/10 bg-slate-950/45 p-2">
+          <summary class="cursor-pointer text-[10px] font-semibold text-slate-300">Advanced: optional TURN relay</summary>
+          <p class="mt-1.5 text-[10px] leading-relaxed text-slate-400">Direct connections can fail behind strict NATs. If you have TURN credentials, enter the same server on both players. TURN relays encrypted WebRTC traffic; it is optional and not provided by GitHub Pages.</p>
+          <input id="mp-turn-url" type="text" autocomplete="off" placeholder="turn:server.example:3478" class="mt-2 w-full rounded-lg border border-white/15 bg-slate-950/90 px-2.5 py-1.5 font-mono text-[10px] text-slate-100 focus:border-indigo-400 focus:outline-none" />
+          <div class="mt-1.5 grid grid-cols-2 gap-1.5">
+            <input id="mp-turn-username" type="text" autocomplete="off" placeholder="TURN username" class="min-w-0 rounded-lg border border-white/15 bg-slate-950/90 px-2 py-1.5 text-[10px] text-slate-100 focus:border-indigo-400 focus:outline-none" />
+            <input id="mp-turn-credential" type="password" autocomplete="new-password" placeholder="TURN credential" class="min-w-0 rounded-lg border border-white/15 bg-slate-950/90 px-2 py-1.5 text-[10px] text-slate-100 focus:border-indigo-400 focus:outline-none" />
+          </div>
+        </details>
         <textarea id="mp-signal-input" rows="3" spellcheck="false" placeholder="Paste an invite (guest) or answer (host) here" class="w-full resize-y rounded-lg border border-white/15 bg-slate-950/90 px-2.5 py-1.5 font-mono text-[10px] text-slate-100 focus:border-indigo-400 focus:outline-none"></textarea>
         <div class="grid grid-cols-2 gap-1.5">
           <button id="mp-create-offer-btn" type="button" class="rounded-lg border border-cyan-300/30 bg-cyan-500/15 px-2 py-1.5 text-[10px] font-semibold text-cyan-100 hover:bg-cyan-500/25">Create invite (host)</button>
@@ -656,7 +676,7 @@
     </div>
   </aside>
 
-  <script src="./room-client.js"></script>
+  <script src="./room-client.js?v=2"></script>
 
   <script>
     // =========================================================================
@@ -813,8 +833,108 @@
     };
 
     const keysPressed = {};
+    const KEY_BINDINGS_STORAGE_KEY = 'saltwake-key-bindings-v1';
+    const keyBindingDefinitions = [
+      { id: 'moveForward', label: 'Move forward', defaultCode: 'KeyW', alternates: ['ArrowUp'] },
+      { id: 'moveBackward', label: 'Move backward', defaultCode: 'KeyS', alternates: ['ArrowDown'] },
+      { id: 'moveLeft', label: 'Move left / steer left', defaultCode: 'KeyA', alternates: ['ArrowLeft'] },
+      { id: 'moveRight', label: 'Move right / steer right', defaultCode: 'KeyD', alternates: ['ArrowRight'] },
+      { id: 'sprint', label: 'Sprint / plane descend', defaultCode: 'ShiftLeft', alternates: ['ShiftRight'] },
+      { id: 'jump', label: 'Jump / plane climb', defaultCode: 'Space', alternates: [] },
+      { id: 'interact', label: 'Enter / leave vehicle', defaultCode: 'KeyE', alternates: [] },
+      { id: 'fire', label: 'Fire cannons', defaultCode: 'KeyF', alternates: [] },
+      { id: 'repair', label: 'Repair hull', defaultCode: 'KeyR', alternates: [] },
+      { id: 'upgrade', label: 'Upgrade cannons', defaultCode: 'KeyU', alternates: [] },
+      { id: 'boardBoat', label: 'Enter nearby boat', defaultCode: 'Digit1', alternates: [] },
+      { id: 'boardCar', label: 'Enter nearby car', defaultCode: 'Digit2', alternates: [] },
+      { id: 'boardTank', label: 'Enter nearby tank', defaultCode: 'Digit3', alternates: [] },
+      { id: 'boardPlane', label: 'Enter nearby plane', defaultCode: 'Digit4', alternates: [] },
+      { id: 'cycleCamera', label: 'Cycle camera', defaultCode: 'KeyC', alternates: [] },
+      { id: 'toggleDeckWalk', label: 'Walk boat deck', defaultCode: 'KeyG', alternates: [] },
+      { id: 'toggleFpv', label: 'Toggle helm FPV', defaultCode: 'KeyV', alternates: [] },
+      { id: 'toggleHud', label: 'Hide / show HUD', defaultCode: 'KeyH', alternates: [] },
+      { id: 'deckCrouch', label: 'Crouch while on deck', defaultCode: 'ControlLeft', alternates: ['ControlRight'] },
+    ];
+    function isBindableKeyCode(code) {
+      return typeof code === 'string' && (
+        /^Key[A-Z]$/.test(code) ||
+        /^Digit[0-9]$/.test(code) ||
+        /^Numpad(?:[0-9]|Add|Subtract|Multiply|Divide|Decimal|Enter)$/.test(code) ||
+        /^(ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Space|ShiftLeft|ShiftRight|ControlLeft|ControlRight|Enter|Backspace|Delete|Insert|Home|End|PageUp|PageDown|Quote|Backquote|BracketLeft|BracketRight|Backslash|Semicolon|Comma|Period|Slash|Minus|Equal)$/.test(code)
+      );
+    }
+    let keyBindingStorageError = '';
+    const keyBindings = (() => {
+      let saved = {};
+      try {
+        const value = localStorage.getItem(KEY_BINDINGS_STORAGE_KEY);
+        if (value) saved = JSON.parse(value);
+      } catch (error) {
+        keyBindingStorageError = error.message || 'Browser storage is unavailable.';
+      }
+
+      const bindings = {};
+      keyBindingDefinitions.forEach((definition) => {
+        const candidate = saved && typeof saved[definition.id] === 'string'
+          ? saved[definition.id]
+          : definition.defaultCode;
+        bindings[definition.id] = isBindableKeyCode(candidate) ? candidate : definition.defaultCode;
+      });
+
+      for (let pass = 0; pass < keyBindingDefinitions.length; pass++) {
+        let changed = false;
+        for (let i = 0; i < keyBindingDefinitions.length; i++) {
+          for (let j = i + 1; j < keyBindingDefinitions.length; j++) {
+            const left = keyBindingDefinitions[i];
+            const right = keyBindingDefinitions[j];
+            const conflict = bindings[left.id] === bindings[right.id] ||
+              left.alternates.includes(bindings[right.id]) ||
+              right.alternates.includes(bindings[left.id]);
+            if (conflict) {
+              bindings[left.id] = left.defaultCode;
+              bindings[right.id] = right.defaultCode;
+              changed = true;
+            }
+          }
+        }
+        if (!changed) break;
+      }
+      return bindings;
+    })();
+
+    function isActionPressed(action) {
+      const definition = keyBindingDefinitions.find((item) => item.id === action);
+      return Boolean(definition && (
+        keysPressed[keyBindings[action]] ||
+        definition.alternates.some((code) => keysPressed[code])
+      ));
+    }
+
+    function formatKeyCode(code) {
+      if (code === 'Space') return 'Space';
+      if (code === 'ShiftLeft') return 'Left Shift';
+      if (code === 'ShiftRight') return 'Right Shift';
+      if (code === 'ControlLeft') return 'Left Ctrl';
+      if (code === 'ControlRight') return 'Right Ctrl';
+      if (code === 'ArrowUp') return '↑';
+      if (code === 'ArrowDown') return '↓';
+      if (code === 'ArrowLeft') return '←';
+      if (code === 'ArrowRight') return '→';
+      if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+      if (/^Digit[0-9]$/.test(code)) return code.slice(5);
+      if (/^Numpad/.test(code)) return code.slice(6);
+      return code;
+    }
+
+    function saveKeyBindings() {
+      try {
+        localStorage.setItem(KEY_BINDINGS_STORAGE_KEY, JSON.stringify(keyBindings));
+      } catch (error) {
+        showToast(`Could not save key bindings: ${error.message || 'browser storage is unavailable.'}`);
+      }
+    }
     const gameState = {
-      vehicleType: 'boat',
+      vehicleType: 'foot',
       health: 100,
       maxHealth: 100,
       gold: 0,
@@ -867,6 +987,9 @@
       gameFireBtn: document.getElementById('game-fire-btn'),
       gameRepairBtn: document.getElementById('game-repair-btn'),
       gameUpgradeBtn: document.getElementById('game-upgrade-btn'),
+      keyBindingList: document.getElementById('keybinding-list'),
+      keyBindingsResetBtn: document.getElementById('keybindings-reset-btn'),
+      vehicleInteractionKey: document.getElementById('vehicle-interaction-key'),
       gameOverOverlay: document.getElementById('game-over-overlay'),
       gameOverSummary: document.getElementById('game-over-summary'),
       gameRestartBtn: document.getElementById('game-restart-btn'),
@@ -881,6 +1004,9 @@
       mpNameInput: document.getElementById('mp-name-input'),
       mpColorInput: document.getElementById('mp-color-input'),
       mpPasswordInput: document.getElementById('mp-password-input'),
+      mpTurnUrlInput: document.getElementById('mp-turn-url'),
+      mpTurnUsernameInput: document.getElementById('mp-turn-username'),
+      mpTurnCredentialInput: document.getElementById('mp-turn-credential'),
       mpSignalInput: document.getElementById('mp-signal-input'),
       mpSignalOutput: document.getElementById('mp-signal-output'),
       mpCreateOfferBtn: document.getElementById('mp-create-offer-btn'),
@@ -987,10 +1113,95 @@
         dom.toastBox.classList.remove('flex');
       }, 4500);
     }
+
+    let pendingKeyBinding = null;
+    function updateControlHints() {
+      const key = (action) => formatKeyCode(keyBindings[action]);
+      const movement = `${key('moveForward')}/${key('moveLeft')}/${key('moveBackward')}/${key('moveRight')}`;
+      const walkingDeck = gameState.vehicleType === 'boat' && state.cameraMode === 'walk';
+
+      if (walkingDeck) {
+        dom.fpvHint.textContent = `${movement}: Walk • ${key('sprint')}: Sprint • ${key('jump')}: Jump`;
+        dom.bottomControlHint.textContent = `${movement}: Deck walk • ${key('jump')}: Jump • ${key('toggleDeckWalk')}: Exit walk`;
+      } else if (gameState.vehicleType === 'foot') {
+        dom.fpvHint.textContent = `${movement}: Walk • ${key('sprint')}: Sprint • ${key('jump')}: Jump • Drag: Look`;
+        dom.bottomControlHint.textContent = `${key('interact')}: Enter/leave vehicle • ${key('sprint')}: Sprint • ${key('cycleCamera')}: Camera`;
+      } else if (gameState.vehicleType === 'boat') {
+        dom.fpvHint.textContent = 'Drag: Look around';
+        dom.bottomControlHint.textContent = `${key('moveForward')}/${key('moveBackward')}: Trim • ${key('moveLeft')}/${key('moveRight')}: Steer • ${key('fire')}: Fire • ${key('interact')}: Leave`;
+      } else if (gameState.vehicleType === 'plane') {
+        dom.fpvHint.textContent = 'Drag: Look around';
+        dom.bottomControlHint.textContent = `${key('moveForward')}/${key('moveBackward')}: Throttle • ${key('moveLeft')}/${key('moveRight')}: Steer • ${key('jump')}/${key('sprint')}: Altitude • ${key('interact')}: Leave`;
+      } else {
+        dom.fpvHint.textContent = 'Drag: Look around';
+        dom.bottomControlHint.textContent = `${key('moveForward')}/${key('moveBackward')}: Drive • ${key('moveLeft')}/${key('moveRight')}: Steer • ${key('interact')}: Leave`;
+      }
+
+      dom.vehicleInteractionKey.textContent = key('interact');
+      dom.gameFireBtn.textContent = `Broadside [${key('fire')}]`;
+      document.getElementById('camera-controls-label').textContent = `Cam [${key('cycleCamera')}]`;
+      document.getElementById('walk-camera-mode-btn').textContent = `Walk Deck [${key('toggleDeckWalk')}]`;
+      document.querySelectorAll('.vehicle-btn').forEach((button) => {
+        const type = button.dataset.vehicle;
+        const action = `board${type[0].toUpperCase()}${type.slice(1)}`;
+        button.textContent = `${type[0].toUpperCase()}${type.slice(1)} [${key(action)}]`;
+      });
+    }
+
+    function updateKeyBindingUi() {
+      dom.keyBindingList.querySelectorAll('[data-keybinding-action]').forEach((button) => {
+        const action = button.dataset.keybindingAction;
+        const listening = pendingKeyBinding === action;
+        button.textContent = listening ? 'Press a key…' : formatKeyCode(keyBindings[action]);
+        button.classList.toggle('ring-2', listening);
+        button.classList.toggle('ring-cyan-300', listening);
+        button.setAttribute('aria-pressed', String(listening));
+      });
+      updateControlHints();
+    }
+
+    function initializeKeyBindingUi() {
+      keyBindingDefinitions.forEach((definition) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 rounded-lg border border-white/5 bg-slate-950/45 px-2.5 py-1.5';
+
+        const label = document.createElement('span');
+        label.className = 'min-w-0 text-[10px] text-slate-300';
+        label.textContent = definition.label;
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.keybindingAction = definition.id;
+        button.className = 'min-w-[5rem] rounded-md border border-cyan-300/25 bg-cyan-500/10 px-2 py-1 font-mono text-[10px] font-semibold text-cyan-100 hover:bg-cyan-500/20';
+        button.addEventListener('click', () => {
+          pendingKeyBinding = definition.id;
+          updateKeyBindingUi();
+        });
+
+        row.append(label, button);
+        dom.keyBindingList.append(row);
+      });
+
+      dom.keyBindingsResetBtn.addEventListener('click', () => {
+        pendingKeyBinding = null;
+        keyBindingDefinitions.forEach((definition) => {
+          keyBindings[definition.id] = definition.defaultCode;
+        });
+        saveKeyBindings();
+        updateKeyBindingUi();
+        showToast('Keyboard bindings restored to defaults.');
+      });
+      updateKeyBindingUi();
+      if (keyBindingStorageError) {
+        showToast(`Could not load saved key bindings: ${keyBindingStorageError}`);
+      }
+    }
+
     dom.toastClose.addEventListener('click', () => {
       dom.toastBox.classList.add('hidden');
       dom.toastBox.classList.remove('flex');
     });
+    initializeKeyBindingUi();
 
     // =========================================================================
     // 2. PROCEDURAL SEAMLESS NORMAL, FOAM & SPRAY TEXTURES (ZERO EXTERNAL ASSETS)
@@ -3260,14 +3471,50 @@
     const captainAvatar = new THREE.Group();
     const coatMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.5 });
     const hatMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.58 });
+    const bootMat = new THREE.MeshStandardMaterial({ color: 0x302b26, roughness: 0.78 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0xc49b55, roughness: 0.6, metalness: 0.18 });
+    const captainWalkArms = [];
+    const captainWalkLegs = [];
     const bodyMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 1.25, 12), coatMat);
     bodyMesh.position.y = 0.65;
     bodyMesh.castShadow = true;
-    const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.5 }));
+    const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), skinMat);
     headMesh.position.y = 1.48;
     const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.05, 16), hatMat);
     hatBrim.position.y = 1.62;
-    captainAvatar.add(bodyMesh, headMesh, hatBrim);
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.11, 12), bootMat);
+    belt.position.y = 0.48;
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.06), trimMat);
+    buckle.position.set(0, 0.48, 0.29);
+    [-1, 1].forEach((side) => {
+      const arm = new THREE.Group();
+      arm.position.set(side * 0.23, 1.08, 0);
+      const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.105, 0.64, 8), coatMat);
+      sleeve.position.y = -0.31;
+      sleeve.rotation.z = side * -0.18;
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.105, 8, 6), skinMat);
+      hand.position.set(side * -0.11, -0.68, 0.02);
+      arm.add(sleeve, hand);
+      arm.traverse((part) => {
+        if (part.isMesh) part.castShadow = true;
+      });
+      captainWalkArms.push(arm);
+    });
+    [-1, 1].forEach((side) => {
+      const leg = new THREE.Group();
+      leg.position.set(side * 0.14, 0.47, 0);
+      const trousers = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.62, 8), hatMat);
+      trousers.position.y = -0.29;
+      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.17, 0.39), bootMat);
+      boot.position.set(0, -0.61, 0.08);
+      leg.add(trousers, boot);
+      leg.traverse((part) => {
+        if (part.isMesh) part.castShadow = true;
+      });
+      captainWalkLegs.push(leg);
+    });
+    captainAvatar.add(bodyMesh, headMesh, hatBrim, belt, buckle, ...captainWalkArms, ...captainWalkLegs);
     vesselRoot.add(captainAvatar);
 
     let activeModel = null;
@@ -4266,7 +4513,104 @@
       return true;
     }
 
+    function walkSurfaceHeight(x, z) {
+      const land = sampleLandHeight(x, z);
+      if (x >= 5 && x <= 63 && Math.abs(z) <= 1.45) {
+        const ramp = 1 + THREE.MathUtils.clamp((x - 5) / 58, 0, 1) * 4.5;
+        return Math.max(land || 0, ramp);
+      }
+      return land;
+    }
+
+    function updateOnFoot(dt) {
+      let forward = Number(isActionPressed('moveForward')) - Number(isActionPressed('moveBackward'));
+      let right = Number(isActionPressed('moveRight')) - Number(isActionPressed('moveLeft'));
+      const inputLength = Math.hypot(forward, right);
+      if (inputLength > 1) {
+        forward /= inputLength;
+        right /= inputLength;
+      }
+
+      const sprinting = isActionPressed('sprint');
+      const speed = sprinting ? 6.2 : 3.8;
+      const yaw = state.walkYawOffset;
+      const targetX = (forward * Math.sin(yaw) + right * Math.cos(yaw)) * speed;
+      const targetZ = (forward * Math.cos(yaw) - right * Math.sin(yaw)) * speed;
+      const acceleration = state.walkGrounded ? 13 : 3;
+      walkVel.x += (targetX - walkVel.x) * Math.min(dt * acceleration, 1);
+      walkVel.z += (targetZ - walkVel.z) * Math.min(dt * acceleration, 1);
+
+      const canMoveTo = (x, z) => {
+        const floor = walkSurfaceHeight(x, z);
+        if (floor === null || Math.abs(floor - state.waterlineOffset) > 2.4) return false;
+        if (cityBuildingBounds.some((building) =>
+          Math.abs(x - building.x) < building.halfX + 0.45 &&
+          Math.abs(z - building.z) < building.halfZ + 0.45
+        )) return false;
+        return !parkedVehicles.some((vehicle) => vehicle.root.visible &&
+          Math.hypot(x - vehicle.root.position.x, z - vehicle.root.position.z) < 3.1);
+      };
+      const nextX = state.shipX + walkVel.x * dt;
+      if (canMoveTo(nextX, state.shipZ)) state.shipX = nextX;
+      else walkVel.x = 0;
+      const nextZ = state.shipZ + walkVel.z * dt;
+      if (canMoveTo(state.shipX, nextZ)) state.shipZ = nextZ;
+      else walkVel.z = 0;
+
+      const ground = walkSurfaceHeight(state.shipX, state.shipZ);
+      if (ground === null) {
+        state.shipX = 77;
+        state.shipZ = 8;
+        state.waterlineOffset = walkSurfaceHeight(state.shipX, state.shipZ) || 2;
+        walkVel.x = 0;
+        walkVel.z = 0;
+      } else {
+        state.waterlineOffset = ground;
+      }
+
+      if (isActionPressed('jump') && state.walkGrounded) {
+        state.walkVelY = 4.5;
+        state.walkGrounded = false;
+      }
+      if (!state.walkGrounded) {
+        state.walkVelY -= 14 * dt;
+        state.walkLocalY += state.walkVelY * dt;
+        if (state.walkLocalY <= ground) {
+          state.walkLocalY = ground;
+          state.walkVelY = 0;
+          state.walkGrounded = true;
+        }
+      } else {
+        state.walkLocalY = ground;
+      }
+
+      const movementSpeed = Math.hypot(walkVel.x, walkVel.z);
+      if (movementSpeed > 0.15) {
+        state.walkBobPhase += dt * (sprinting ? 12 : 8) * Math.min(movementSpeed / speed, 1.4);
+        state.shipHeadingRad = Math.atan2(walkVel.x, walkVel.z);
+      }
+      state.shipSpeedKnots = movementSpeed / 0.51444;
+      captainAvatar.position.set(state.shipX, state.walkLocalY, state.shipZ);
+      captainAvatar.rotation.y = movementSpeed > 0.15 ? state.shipHeadingRad : state.walkYawOffset;
+      captainAvatar.visible = true;
+      captainWalkLegs.forEach((leg, index) => {
+        leg.rotation.x = movementSpeed > 0.15 ? Math.sin(state.walkBobPhase + index * Math.PI) * 0.48 : 0;
+      });
+      captainWalkArms.forEach((arm, index) => {
+        arm.rotation.x = movementSpeed > 0.15 ? Math.sin(state.walkBobPhase + index * Math.PI + Math.PI) * 0.32 : 0;
+      });
+
+      dom.hudSpeed.textContent = `${Math.round(movementSpeed * 3.6)} km/h`;
+      dom.hudHeading.textContent = `${Math.round(THREE.MathUtils.radToDeg(state.shipHeadingRad) + 360) % 360}°`;
+      dom.hudPointLabel.textContent = 'Mode';
+      dom.hudPointOfSail.textContent = 'On foot';
+      dom.hudHeelLabel.textContent = 'Action';
+      dom.hudHeel.textContent = 'Explore';
+      updateVehicleInteractionPrompt();
+    }
+
     function updateDeckWalkPhysics(dt) {
+      if (gameState.vehicleType === 'foot') return;
       const isWalking = state.cameraMode === 'walk';
       captainAvatar.visible = !isWalking;
       if (!walkMap.ready) {
@@ -4277,18 +4621,18 @@
       let moveForward = 0;
       let moveRight = 0;
       if (isWalking) {
-        if (keysPressed['KeyW'] || keysPressed['ArrowUp']) moveForward += 1;
-        if (keysPressed['KeyS'] || keysPressed['ArrowDown']) moveForward -= 1;
-        if (keysPressed['KeyD'] || keysPressed['ArrowRight']) moveRight -= 1;
-        if (keysPressed['KeyA'] || keysPressed['ArrowLeft']) moveRight += 1;
+        if (isActionPressed('moveForward')) moveForward += 1;
+        if (isActionPressed('moveBackward')) moveForward -= 1;
+        if (isActionPressed('moveRight')) moveRight -= 1;
+        if (isActionPressed('moveLeft')) moveRight += 1;
       }
       const len = Math.hypot(moveForward, moveRight);
       if (len > 0.001) {
         moveForward /= len;
         moveRight /= len;
       }
-      const sprint = isWalking && (keysPressed['ShiftLeft'] || keysPressed['ShiftRight']) ? 1.75 : 1.0;
-      const crouching = isWalking && keysPressed['KeyC'];
+      const sprint = isWalking && isActionPressed('sprint') ? 1.75 : 1.0;
+      const crouching = isWalking && isActionPressed('deckCrouch');
       const walkSpeed = 3.6 * sprint * (crouching ? 0.5 : 1.0);
       const sinY = Math.sin(state.walkYawOffset);
       const cosY = Math.cos(state.walkYawOffset);
@@ -4313,7 +4657,7 @@
 
       // Jump with a short coyote window
       walkCoyote = state.walkGrounded ? 0.12 : Math.max(walkCoyote - dt, 0);
-      if (isWalking && keysPressed['Space'] && walkCoyote > 0) {
+      if (isWalking && isActionPressed('jump') && walkCoyote > 0) {
         state.walkVelY = 4.8;
         state.walkGrounded = false;
         walkCoyote = 0;
@@ -4356,16 +4700,16 @@
       if (isWalking) {
         let moveForward = 0;
         let moveRight = 0;
-        if (keysPressed['KeyW'] || keysPressed['ArrowUp']) moveForward += 1;
-        if (keysPressed['KeyS'] || keysPressed['ArrowDown']) moveForward -= 1;
-        if (keysPressed['KeyD'] || keysPressed['ArrowRight']) moveRight -= 1;
-        if (keysPressed['KeyA'] || keysPressed['ArrowLeft']) moveRight += 1;
+        if (isActionPressed('moveForward')) moveForward += 1;
+        if (isActionPressed('moveBackward')) moveForward -= 1;
+        if (isActionPressed('moveRight')) moveRight -= 1;
+        if (isActionPressed('moveLeft')) moveRight += 1;
 
         const len = Math.hypot(moveForward, moveRight);
         if (len > 0.001) {
           moveForward /= len;
           moveRight /= len;
-          const sprint = (keysPressed['ShiftLeft'] || keysPressed['ShiftRight']) ? 1.75 : 1.0;
+          const sprint = isActionPressed('sprint') ? 1.75 : 1.0;
           const walkSpeed = 3.6 * sprint;
 
           const sinY = Math.sin(state.walkYawOffset);
@@ -4379,7 +4723,7 @@
         }
 
         // Jump on Spacebar
-        if (keysPressed['Space'] && state.walkGrounded) {
+        if (isActionPressed('jump') && state.walkGrounded) {
           state.walkVelY = 4.6;
           state.walkGrounded = false;
         }
@@ -4404,10 +4748,8 @@
 
     function updateGroundVehicle(dt) {
       const type = gameState.vehicleType;
-      const throttle = Number(!!(keysPressed['KeyW'] || keysPressed['ArrowUp']))
-        - Number(!!(keysPressed['KeyS'] || keysPressed['ArrowDown']));
-      const steering = Number(!!(keysPressed['KeyD'] || keysPressed['ArrowRight']))
-        - Number(!!(keysPressed['KeyA'] || keysPressed['ArrowLeft']));
+      const throttle = Number(isActionPressed('moveForward')) - Number(isActionPressed('moveBackward'));
+      const steering = Number(isActionPressed('moveRight')) - Number(isActionPressed('moveLeft'));
       const maxSpeed = type === 'plane' ? 120 : type === 'tank' ? 22 : 38;
       const acceleration = type === 'plane' ? 48 : type === 'tank' ? 18 : 32;
       state.shipSpeedKnots += throttle * acceleration * dt;
@@ -4435,9 +4777,9 @@
       }
 
       const ground = sampleLandHeight(state.shipX, state.shipZ) || 0;
-      const floor = ground + (type === 'plane' ? 8 : 1.1);
+      const floor = ground + (type === 'plane' ? 8 : 0.12);
       if (type === 'plane') {
-        const climb = Number(!!keysPressed['Space']) - Number(!!keysPressed['ShiftLeft']);
+        const climb = Number(isActionPressed('jump')) - Number(isActionPressed('sprint'));
         landVehicleRoot.position.y = THREE.MathUtils.clamp(
           landVehicleRoot.position.y + climb * 22 * dt,
           floor,
@@ -4484,13 +4826,16 @@
     }
 
     function updateSailingAndBuoyancy(dt) {
+      if (gameState.vehicleType === 'foot') {
+        updateOnFoot(dt);
+        return;
+      }
       if (gameState.vehicleType !== 'boat') {
         updateGroundVehicle(dt);
         return;
       }
-      // Helm rudder controls: Q/E always steer; A/D and Left/Right steer when NOT walking on deck
-      const steerLeft = keysPressed['KeyQ'] || (state.cameraMode !== 'walk' && (keysPressed['KeyA'] || keysPressed['ArrowLeft']));
-      const steerRight = keysPressed['KeyE'] || (state.cameraMode !== 'walk' && (keysPressed['KeyD'] || keysPressed['ArrowRight']));
+      const steerLeft = state.cameraMode !== 'walk' && isActionPressed('moveLeft');
+      const steerRight = state.cameraMode !== 'walk' && isActionPressed('moveRight');
 
       if (steerLeft) {
         state.rudderDeg = THREE.MathUtils.clamp(state.rudderDeg + 38 * dt, -35, 35);
@@ -4502,12 +4847,12 @@
         dom.rudderSlider.value = Math.round(state.rudderDeg);
         dom.rudderReadout.textContent = `${Math.round(state.rudderDeg)}°`;
       }
-      if (state.cameraMode !== 'walk' && (keysPressed['KeyW'] || keysPressed['ArrowUp'])) {
+      if (state.cameraMode !== 'walk' && isActionPressed('moveForward')) {
         state.sailTrim = THREE.MathUtils.clamp(state.sailTrim + 0.45 * dt, 0, 1);
         dom.sailTrimSlider.value = Math.round(state.sailTrim * 100);
         dom.sailTrimReadout.textContent = `${Math.round(state.sailTrim * 100)}%`;
       }
-      if (state.cameraMode !== 'walk' && (keysPressed['KeyS'] || keysPressed['ArrowDown'])) {
+      if (state.cameraMode !== 'walk' && isActionPressed('moveBackward')) {
         state.sailTrim = THREE.MathUtils.clamp(state.sailTrim - 0.55 * dt, 0, 1);
         dom.sailTrimSlider.value = Math.round(state.sailTrim * 100);
         dom.sailTrimReadout.textContent = `${Math.round(state.sailTrim * 100)}%`;
@@ -4722,15 +5067,7 @@
       controls.enabled = mode === 'orbit';
       const showLookHint = mode === 'walk' || mode === 'fpv' || mode === 'chase';
       dom.fpvHint.classList.toggle('hidden', !showLookHint);
-      if (mode === 'walk') {
-        dom.fpvHint.textContent = 'WASD: Walk Deck • Shift: Sprint • Space: Jump • Drag: Look • Q/E: Rudder';
-        dom.bottomControlHint.textContent = 'WASD: Walk Deck • Space: Jump • Q/E: Steer • G: Exit Walk';
-      } else {
-        dom.fpvHint.textContent = 'Drag mouse to look around';
-        dom.bottomControlHint.textContent = gameState.vehicleType === 'boat'
-          ? 'W/S: Sail • A/D: Steer • F: Fire • 1-4: Vehicle • H: HUD'
-          : 'W/S: Drive • A/D: Steer • F: Fire • Space/Shift: Plane altitude • 1-4: Vehicle';
-      }
+      updateControlHints();
 
       document.querySelectorAll('.cammode-btn').forEach((btn) => {
         btn.className = btn.dataset.cammode === mode
@@ -4770,8 +5107,13 @@
         state.fpvYawOffset -= dx * 0.0045;
         state.fpvPitchOffset = THREE.MathUtils.clamp(state.fpvPitchOffset - dy * 0.0038, -0.75, 0.85);
       } else if (state.cameraMode === 'chase') {
-        state.chaseYawOffset -= dx * 0.005;
-        state.chasePitchOffset = THREE.MathUtils.clamp(state.chasePitchOffset + dy * 0.004, 0.04, 1.15);
+        if (gameState.vehicleType === 'foot') {
+          state.walkYawOffset -= dx * 0.005;
+          state.chasePitchOffset = THREE.MathUtils.clamp(state.chasePitchOffset + dy * 0.004, 0.12, 1.15);
+        } else {
+          state.chaseYawOffset -= dx * 0.005;
+          state.chasePitchOffset = THREE.MathUtils.clamp(state.chasePitchOffset + dy * 0.004, 0.04, 1.15);
+        }
       }
     });
     window.addEventListener('pointerup', () => {
@@ -4825,6 +5167,21 @@
       const shipDeltaX = state.shipX - prevShipPos.x;
       const shipDeltaZ = state.shipZ - prevShipPos.z;
       prevShipPos.set(state.shipX, 0, state.shipZ);
+
+      if (gameState.vehicleType === 'foot') {
+        const target = new THREE.Vector3(state.shipX, state.waterlineOffset + 1.05, state.shipZ);
+        const yaw = state.walkYawOffset;
+        const distance = 8.5;
+        const desired = new THREE.Vector3(
+          state.shipX - Math.sin(yaw) * distance,
+          state.waterlineOffset + 4.1 + distance * 0.24,
+          state.shipZ - Math.cos(yaw) * distance
+        );
+        chaseCurrentPos.lerp(desired, Math.min(dt * 5, 1));
+        camera.position.copy(chaseCurrentPos);
+        camera.lookAt(target);
+        return;
+      }
 
       if (gameState.vehicleType !== 'boat') {
         const target = new THREE.Vector3(state.shipX, landVehicleRoot.position.y + 1.2, state.shipZ);
@@ -4974,12 +5331,19 @@
         const colorHex = new THREE.Color(peerData.color || '#38bdf8').getHex();
         const built = createDefaultTallShip(colorHex);
         root.add(built.scene);
+      } else if (vehicle === 'foot') {
+        const avatar = captainAvatar.clone(true);
+        avatar.position.set(0, 0, 0);
+        avatar.rotation.set(0, 0, 0);
+        avatar.scale.setScalar(1);
+        avatar.visible = true;
+        root.add(avatar);
       } else {
         root.add(createVehicleModel(vehicle));
       }
 
       const label = createNameplateSprite(peerData.name, peerData.color);
-      label.position.set(0, vehicle === 'boat' ? 12.8 : 4.5, 0);
+      label.position.set(0, vehicle === 'boat' ? 12.8 : vehicle === 'foot' ? 2.3 : 4.5, 0);
       root.add(label);
 
       if (vehicle === 'boat') {
@@ -5041,7 +5405,9 @@
         const waveY = isBoat
           ? sampleAsymmetricOceanHeightJS(peerData.x || 0, peerData.z || 0, state.elapsedTime, state.swellMultiplier)
           : 0;
-        const groundY = isBoat ? (peerData.waterline || 0) : (peerData.y || sampleLandHeight(peerData.x || 0, peerData.z || 0) || 0);
+        const groundY = isBoat
+          ? (peerData.waterline || 0)
+          : (peerData.y || sampleLandHeight(peerData.x || 0, peerData.z || 0) || 0);
         ent.targetPos.set(peerData.x || 0, groundY + waveY, peerData.z || 0);
         ent.targetRot.set(peerData.pitch || 0, peerData.heading || 0, peerData.roll || 0, 'YXZ');
 
@@ -5062,7 +5428,13 @@
           name: state.captainName,
           color: state.captainColor,
           x: Number(state.shipX.toFixed(2)),
-          y: Number((gameState.vehicleType === 'boat' ? state.waterlineOffset + state.shipHeaveY : landVehicleRoot.position.y).toFixed(2)),
+          y: Number((
+            gameState.vehicleType === 'boat'
+              ? state.waterlineOffset + state.shipHeaveY
+              : gameState.vehicleType === 'foot'
+                ? state.waterlineOffset
+                : landVehicleRoot.position.y
+          ).toFixed(2)),
           z: Number(state.shipZ.toFixed(2)),
           waterline: Number(state.waterlineOffset.toFixed(2)),
           heading: Number(state.shipHeadingRad.toFixed(3)),
@@ -5078,7 +5450,9 @@
     window.addEventListener('mp-status', (e) => {
       const { active, connecting, userId, reason } = e.detail;
       dom.mpPasswordInput.disabled = Boolean(active || connecting);
-      dom.mpUserIdDisplay.textContent = userId || reason || 'Ready for peer connection';
+      const failed = /failed|timed out|no ICE|TURN relay|rejected/i.test(reason || '');
+      const hasStatus = reason && reason !== 'Ready for peer connection' && reason !== 'Disconnected from peers.';
+      dom.mpUserIdDisplay.textContent = hasStatus ? reason : userId || 'Ready for peer connection';
       dom.mpToggleBtn.textContent = 'Disconnect';
       dom.mpToggleBtn.disabled = !active && !connecting;
       dom.mpToggleBtn.className = active || connecting
@@ -5090,7 +5464,7 @@
       dom.mpStatusPill.className = active
         ? 'shrink-0 rounded-md bg-indigo-500/25 px-1.5 py-0.5 text-[10px] font-mono text-indigo-200 border border-indigo-400/40'
         : 'shrink-0 rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-400 border border-white/10';
-      if (!active && !connecting && reason && reason !== 'Ready for peer connection' && reason !== 'Disconnected from peers.') {
+      if (reason && (failed || (!active && !connecting && reason !== 'Ready for peer connection' && reason !== 'Disconnected from peers.'))) {
         showToast(reason);
       }
     });
@@ -5173,6 +5547,9 @@
           password: dom.mpPasswordInput.value,
           name: state.captainName,
           color: state.captainColor,
+          turnUrl: dom.mpTurnUrlInput.value,
+          turnUsername: dom.mpTurnUsernameInput.value,
+          turnCredential: dom.mpTurnCredentialInput.value,
         });
         showToast('Invite code ready. Copy it and send it to one guest.');
       } catch (error) {
@@ -5190,6 +5567,9 @@
           password: dom.mpPasswordInput.value,
           name: state.captainName,
           color: state.captainColor,
+          turnUrl: dom.mpTurnUrlInput.value,
+          turnUsername: dom.mpTurnUsernameInput.value,
+          turnCredential: dom.mpTurnCredentialInput.value,
         });
         showToast('Answer code ready. Send it back to the host.');
       } catch (error) {
@@ -5707,20 +6087,31 @@
     const gamePalmLeafMaterial = new THREE.MeshLambertMaterial({ color: 0x3c7654, side: THREE.DoubleSide });
     const gameSalvageMaterial = new THREE.MeshStandardMaterial({ color: 0xb77928, metalness: 0.32, roughness: 0.4, emissive: 0x4b2500, emissiveIntensity: 0.2 });
     const gameScratchVector = new THREE.Vector3();
-    const landCenterX = 220;
-    const landRadius = 220;
+    const landCenterX = 280;
+    const landRadius = 255;
     const landVehicleRoot = new THREE.Group();
+    const vehiclePrompt = document.getElementById('vehicle-interaction-prompt');
+    const vehicleInteractionText = document.getElementById('vehicle-interaction-text');
     const cityBuildingBounds = [];
     const landVehiclePaint = new THREE.MeshStandardMaterial({ color: 0x2d6d81, roughness: 0.55, metalness: 0.32 });
     const landVehicleDark = new THREE.MeshStandardMaterial({ color: 0x202a32, roughness: 0.8, metalness: 0.18 });
     const landVehicleGlass = new THREE.MeshStandardMaterial({ color: 0x8bc9dd, roughness: 0.24, metalness: 0.12 });
-    const landGroundMaterial = new THREE.MeshStandardMaterial({ color: 0x607a50, roughness: 1 });
+    const landGroundMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96 });
     const landRoadMaterial = new THREE.MeshStandardMaterial({ color: 0x373a3a, roughness: 0.95 });
+    const landRoadLineMaterial = new THREE.MeshStandardMaterial({ color: 0xd8cda4, roughness: 0.85 });
+    const landRockMaterial = new THREE.MeshStandardMaterial({ color: 0x696b62, roughness: 1 });
+    const landDockMaterial = new THREE.MeshStandardMaterial({ color: 0x6a5237, roughness: 0.93 });
+    const landWindowMaterial = new THREE.MeshStandardMaterial({ color: 0x9ac4ce, roughness: 0.25, metalness: 0.14, emissive: 0x1d3940, emissiveIntensity: 0.3 });
+    const forestTrunkMaterial = new THREE.MeshStandardMaterial({ color: 0x59402c, roughness: 1 });
+    const forestCanopyMaterial = new THREE.MeshStandardMaterial({ color: 0x315b3b, roughness: 1 });
     let activeVehicleModel = null;
+    const parkedVehicles = [];
+    let occupiedVehicle = null;
     const gameModelTemplates = Object.create(null);
     const gameIslandDecorations = [];
     const decoratedGameModels = new Set();
     scene.add(landVehicleRoot);
+    landVehicleRoot.visible = false;
 
     function fitGameModel(source, targetSize) {
       const model = source.clone(true);
@@ -5748,6 +6139,52 @@
       return model;
     }
 
+    function addInstancedWorldTrees(source) {
+      const desiredCounts = { low: 6, medium: 9, high: 13, ultra: 17 };
+      const count = desiredCounts[state.qualityTier] || desiredCounts.low;
+      const placements = [];
+      for (let attempt = 0; placements.length < count && attempt < count * 5; attempt++) {
+        const angle = attempt * 2.399963;
+        const radius = landRadius * (0.38 + (attempt % 17) * 0.027);
+        const x = landCenterX + Math.cos(angle) * radius;
+        const z = Math.sin(angle) * radius;
+        const ground = sampleLandHeight(x, z);
+        if (ground === null || Math.hypot(x - landCenterX, z) < 105) continue;
+        if (Math.abs(z) < 18 && x < landCenterX + 80) continue;
+        if (cityBuildingBounds.some((building) =>
+          Math.abs(x - building.x) < building.halfX + 10 &&
+          Math.abs(z - building.z) < building.halfZ + 10
+        )) continue;
+        placements.push({
+          x,
+          y: ground,
+          z,
+          yaw: terrainNoise(x / 12, z / 12, attempt + 7) * Math.PI,
+          scale: 0.76 + ((attempt * 13) % 9) * 0.055,
+        });
+      }
+
+      const template = fitGameModel(source, new THREE.Vector3(8, 15, 8));
+      template.updateMatrixWorld(true);
+      template.traverse((part) => {
+        if (!part.isMesh) return;
+        const batch = new THREE.InstancedMesh(part.geometry, part.material, placements.length);
+        placements.forEach((placement, index) => {
+          const transform = new THREE.Matrix4().compose(
+            new THREE.Vector3(placement.x, placement.y, placement.z),
+            new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), placement.yaw),
+            new THREE.Vector3(placement.scale, placement.scale, placement.scale)
+          );
+          transform.multiply(part.matrixWorld);
+          batch.setMatrixAt(index, transform);
+        });
+        batch.instanceMatrix.needsUpdate = true;
+        batch.castShadow = state.qualityTier !== 'low';
+        batch.receiveShadow = true;
+        scene.add(batch);
+      });
+    }
+
     function addBundledModelDecorations(key) {
       if (decoratedGameModels.has(key)) return;
       decoratedGameModels.add(key);
@@ -5756,26 +6193,28 @@
 
       if (key === 'house') {
         const houseSpots = [
-          [-72, -58], [43, -73], [78, -31],
-          [75, 42], [-39, 78], [-82, 24],
+          [-108, -78], [-62, -112], [4, -118], [76, -96],
+          [118, -51], [124, 19], [100, 86], [42, 116],
+          [-30, 122], [-96, 91], [-126, 40], [-120, -20],
         ];
         houseSpots.forEach((spot, index) => {
           const x = landCenterX + spot[0];
           const z = spot[1];
           const ground = sampleLandHeight(x, z);
           if (ground === null) return;
-          const house = fitGameModel(source, new THREE.Vector3(14, 14, 14));
+          const house = fitGameModel(source, new THREE.Vector3(13, 13, 13));
           house.position.set(x, ground, z);
           house.rotation.y = (index % 4) * Math.PI / 2;
           scene.add(house);
-          cityBuildingBounds.push({ x, z, halfX: 6, halfZ: 6 });
+          cityBuildingBounds.push({ x, z, halfX: 6.5, halfZ: 6.5 });
         });
       } else if (key === 'trees') {
+        addInstancedWorldTrees(source);
         gameIslandDecorations.forEach((island, index) => {
           for (let treeIndex = 0; treeIndex < 1; treeIndex++) {
-            const angle = island.seed * 1.31 + (treeIndex + index * 0.35) * Math.PI;
+            const angle = island.seed * 1.31 + (treeIndex + index * 0.35) * Math.PI * 0.66;
             const tree = fitGameModel(source, new THREE.Vector3(7, 13, 7));
-            const distance = island.radius * (0.25 + treeIndex * 0.22);
+            const distance = island.radius * (0.18 + treeIndex * 0.18);
             const crownRadius = island.radius * 0.74;
             const crownHeight = crownRadius * 0.62 * Math.sqrt(1 - (distance / crownRadius) ** 2);
             tree.position.set(
@@ -5787,12 +6226,14 @@
           }
         });
       } else if (key === 'palm') {
-        for (let index = 0; index < 8; index++) {
-          const angle = index * Math.PI * 2 / 8;
-          const x = landCenterX + Math.cos(angle) * landRadius * 0.76;
-          const z = Math.sin(angle) * landRadius * 0.76;
+        for (let index = 0; index < 14; index++) {
+          const angle = index * Math.PI * 2 / 14;
+          const x = landCenterX + Math.cos(angle) * landRadius * 0.87;
+          const z = Math.sin(angle) * landRadius * 0.87;
+          const ground = sampleLandHeight(x, z);
+          if (ground === null) continue;
           const palm = fitGameModel(source, new THREE.Vector3(8, 15, 8));
-          palm.position.set(x, sampleLandHeight(x, z) || 0, z);
+          palm.position.set(x, ground, z);
           palm.rotation.y = -angle;
           scene.add(palm);
         }
@@ -5827,6 +6268,11 @@
           (gltf) => {
             gameModelTemplates[key] = gltf.scene;
             addBundledModelDecorations(key);
+            const parkedType = key === 'sportsCar' ? 'car' : key === 'sailboat' ? 'boat' : key;
+            if (['boat', 'car', 'tank', 'plane'].includes(parkedType)) {
+              refreshParkedVehicleModels(parkedType);
+            }
+            if (key === 'sailboat') gameState.enemies.forEach(replaceRaiderShipVisual);
             const selectedModel = key === 'sportsCar' ? 'car' : key;
             if (gameState.vehicleType === selectedModel && selectedModel !== 'sailboat') {
               landVehicleRoot.clear();
@@ -5843,105 +6289,378 @@
       });
     }
 
+    function terrainNoise(x, z, seed) {
+      const ix = Math.floor(x);
+      const iz = Math.floor(z);
+      const tx0 = x - ix;
+      const tz0 = z - iz;
+      const tx = tx0 * tx0 * (3 - 2 * tx0);
+      const tz = tz0 * tz0 * (3 - 2 * tz0);
+      const hash = (px, pz) => {
+        const value = Math.sin(px * 127.1 + pz * 311.7 + seed * 74.7) * 43758.5453;
+        return (value - Math.floor(value)) * 2 - 1;
+      };
+      const north = THREE.MathUtils.lerp(hash(ix, iz), hash(ix + 1, iz), tx);
+      const south = THREE.MathUtils.lerp(hash(ix, iz + 1), hash(ix + 1, iz + 1), tx);
+      return THREE.MathUtils.lerp(north, south, tz);
+    }
+
     function sampleLandHeight(x, z) {
-      const distance = Math.hypot(x - landCenterX, z);
-      if (distance > landRadius) return null;
-      return 2.2 + 17 * Math.pow(1 - distance / landRadius, 0.62);
+      const nx = (x - landCenterX) / landRadius;
+      const nz = z / landRadius;
+      const radius = Math.hypot(nx, nz);
+      const angle = Math.atan2(nz, nx);
+      const edge = 0.94
+        + 0.035 * Math.sin(angle * 3 + 0.7)
+        + 0.025 * Math.sin(angle * 7 - 1.4)
+        + terrainNoise(nx * 4.2 + 8, nz * 4.2 - 3, 5) * 0.025;
+      const inland = 1 - radius / edge;
+      if (inland <= 0) return null;
+
+      const ridgeNorth = Math.max(0, 1 - Math.hypot((x - landCenterX - 18) / 138, (z + 104) / 112));
+      const ridgeEast = Math.max(0, 1 - Math.hypot((x - landCenterX - 98) / 94, (z - 76) / 82));
+      const broadNoise = terrainNoise(x / 68, z / 68, 11);
+      const detailNoise = terrainNoise(x / 24, z / 24, 19);
+      const ridgeNoise = 1 - Math.abs(terrainNoise(x / 43, z / 43, 29));
+      return Math.max(
+        0.8,
+        1.8
+          + 14 * Math.sqrt(inland)
+          + 32 * Math.pow(ridgeNorth, 1.55)
+          + 21 * Math.pow(ridgeEast, 1.7)
+          + broadNoise * 3.4
+          + detailNoise * 1.25
+          + ridgeNoise * 1.6
+      );
+    }
+
+    function addRoadRibbon(points, width, material, lift) {
+      const centers = [];
+      for (let segment = 0; segment < points.length - 1; segment++) {
+        const start = points[segment];
+        const end = points[segment + 1];
+        const length = Math.hypot(end[0] - start[0], end[1] - start[1]);
+        const steps = Math.max(1, Math.ceil(length / 4));
+        for (let step = 0; step < steps; step++) {
+          const t = step / steps;
+          centers.push([THREE.MathUtils.lerp(start[0], end[0], t), THREE.MathUtils.lerp(start[1], end[1], t)]);
+        }
+      }
+      centers.push(points[points.length - 1]);
+      const positions = [];
+      const indices = [];
+      centers.forEach((center, index) => {
+        const before = centers[Math.max(0, index - 1)];
+        const after = centers[Math.min(centers.length - 1, index + 1)];
+        const dx = after[0] - before[0];
+        const dz = after[1] - before[1];
+        const length = Math.max(Math.hypot(dx, dz), 0.001);
+        const sideX = -dz / length * width * 0.5;
+        const sideZ = dx / length * width * 0.5;
+        const ground = sampleLandHeight(center[0], center[1]) || 1;
+        positions.push(center[0] + sideX, ground + lift, center[1] + sideZ);
+        positions.push(center[0] - sideX, ground + lift, center[1] - sideZ);
+        if (index > 0) {
+          const offset = index * 2;
+          indices.push(offset - 2, offset, offset - 1, offset - 1, offset, offset + 1);
+        }
+      });
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+      const road = new THREE.Mesh(geometry, material);
+      road.receiveShadow = true;
+      scene.add(road);
+      return centers;
+    }
+
+    function addCityBuilding(x, z, width, depth, height, paletteIndex, windowMatrices) {
+      const ground = sampleLandHeight(x, z) || 0;
+      const wallMaterials = [
+        new THREE.MeshStandardMaterial({ color: 0x9a8b76, roughness: 0.92 }),
+        new THREE.MeshStandardMaterial({ color: 0x778387, roughness: 0.88 }),
+        new THREE.MeshStandardMaterial({ color: 0xb3916f, roughness: 0.94 }),
+        new THREE.MeshStandardMaterial({ color: 0x6e7471, roughness: 0.92 }),
+      ];
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), wallMaterials[paletteIndex % wallMaterials.length]);
+      wall.position.set(x, ground + height * 0.5, z);
+      wall.castShadow = true;
+      wall.receiveShadow = true;
+      scene.add(wall);
+
+      const roof = new THREE.Mesh(
+        new THREE.BoxGeometry(width + 0.9, 0.7, depth + 0.9),
+        new THREE.MeshStandardMaterial({ color: paletteIndex % 2 ? 0x4d5659 : 0x6f5842, roughness: 0.88 })
+      );
+      roof.position.set(x, ground + height + 0.25, z);
+      roof.castShadow = true;
+      scene.add(roof);
+
+      const floors = Math.max(1, Math.floor(height / 4.2));
+      const windowsAcross = Math.max(2, Math.floor(width / 3.4));
+      const windowsDeep = Math.max(2, Math.floor(depth / 3.4));
+      for (let floor = 0; floor < floors; floor++) {
+        const y = ground + 2.6 + floor * 4.0;
+        for (let index = 0; index < windowsAcross; index++) {
+          const offset = (index - (windowsAcross - 1) / 2) * (width - 1) / windowsAcross;
+          const front = new THREE.Matrix4().compose(
+            new THREE.Vector3(x + offset, y, z + depth * 0.5 + 0.07),
+            new THREE.Quaternion(),
+            new THREE.Vector3(1, 1, 1)
+          );
+          const back = new THREE.Matrix4().compose(
+            new THREE.Vector3(x + offset, y, z - depth * 0.5 - 0.07),
+            new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI),
+            new THREE.Vector3(1, 1, 1)
+          );
+          windowMatrices.push(front, back);
+        }
+        for (let index = 0; index < windowsDeep; index++) {
+          const offset = (index - (windowsDeep - 1) / 2) * (depth - 1) / windowsDeep;
+          const left = new THREE.Matrix4().compose(
+            new THREE.Vector3(x - width * 0.5 - 0.07, y, z + offset),
+            new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2),
+            new THREE.Vector3(1, 1, 1)
+          );
+          const right = new THREE.Matrix4().compose(
+            new THREE.Vector3(x + width * 0.5 + 0.07, y, z + offset),
+            new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2),
+            new THREE.Vector3(1, 1, 1)
+          );
+          windowMatrices.push(left, right);
+        }
+      }
+      cityBuildingBounds.push({ x, z, halfX: width * 0.5 + 1.3, halfZ: depth * 0.5 + 1.3 });
+    }
+
+    function createHarborDock() {
+      const planks = new THREE.InstancedMesh(new THREE.BoxGeometry(2.4, 0.28, 1.35), landDockMaterial, 32);
+      const pilings = new THREE.InstancedMesh(
+        new THREE.CylinderGeometry(0.22, 0.3, 2.4, 7),
+        landRockMaterial,
+        16
+      );
+      const matrix = new THREE.Matrix4();
+      const quaternion = new THREE.Quaternion();
+      const scale = new THREE.Vector3();
+      const position = new THREE.Vector3();
+      let pilingIndex = 0;
+      for (let index = 0; index < 32; index++) {
+        const x = 7 + index * 1.75;
+        const ground = sampleLandHeight(x, 0);
+        position.set(x, (walkSurfaceHeight(x, 0) || 1) + 0.14, 0);
+        scale.set(1, 1, 1);
+        matrix.compose(position, quaternion, scale);
+        planks.setMatrixAt(index, matrix);
+        if (index % 2 === 0 && pilingIndex < 16) {
+          position.set(x, (ground === null ? 0.25 : ground) - 0.1, -0.75);
+          scale.set(1, 1, 1);
+          matrix.compose(position, quaternion, scale);
+          pilings.setMatrixAt(pilingIndex++, matrix);
+        }
+      }
+      planks.instanceMatrix.needsUpdate = true;
+      pilings.instanceMatrix.needsUpdate = true;
+      planks.castShadow = true;
+      pilings.castShadow = true;
+      scene.add(planks, pilings);
+
+      const crane = new THREE.Group();
+      const steel = new THREE.MeshStandardMaterial({ color: 0xd29b47, roughness: 0.58, metalness: 0.42 });
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(1.1, 13, 1.1), steel);
+      beam.position.set(5, 6.5, -12);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 17), steel);
+      arm.position.set(5, 12.5, -3.5);
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(0.42, 9, 0.42), steel);
+      brace.position.set(5, 8, -8.5);
+      brace.rotation.x = -0.45;
+      const hook = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.09, 6, 12, Math.PI * 1.55), steel);
+      hook.position.set(5, 4.1, -10);
+      hook.rotation.z = Math.PI;
+      crane.add(beam, arm, brace, hook);
+      crane.position.set(53, sampleLandHeight(53, -12) || 0, 0);
+      crane.traverse((part) => {
+        if (part.isMesh) part.castShadow = true;
+      });
+      scene.add(crane);
+    }
+
+    function createLowPolyForest() {
+      const desiredCounts = { low: 150, medium: 250, high: 360, ultra: 470 };
+      const count = desiredCounts[state.qualityTier] || desiredCounts.low;
+      const trees = [];
+      for (let attempt = 0; trees.length < count && attempt < count * 6; attempt++) {
+        const angle = attempt * 2.399963;
+        const radius = landRadius * (0.36 + (attempt % 19) * 0.024);
+        const x = landCenterX + Math.cos(angle) * radius;
+        const z = Math.sin(angle) * radius;
+        const ground = sampleLandHeight(x, z);
+        if (ground === null || Math.hypot(x - landCenterX, z) < 112) continue;
+        if (Math.abs(z) < 19 && x < landCenterX + 70) continue;
+        if (cityBuildingBounds.some((building) =>
+          Math.abs(x - building.x) < building.halfX + 8 &&
+          Math.abs(z - building.z) < building.halfZ + 8
+        )) continue;
+        trees.push({
+          x,
+          z,
+          ground,
+          height: 11 + (attempt % 7) * 1.65,
+          radius: 2.2 + (attempt % 5) * 0.6,
+        });
+      }
+
+      const trunks = new THREE.InstancedMesh(
+        new THREE.CylinderGeometry(0.23, 0.44, 1, 7),
+        forestTrunkMaterial,
+        trees.length
+      );
+      const crowns = [0, 1, 2].map(() => new THREE.InstancedMesh(
+        new THREE.ConeGeometry(1, 1, 7),
+        forestCanopyMaterial,
+        trees.length
+      ));
+      trees.forEach((tree, index) => {
+        const trunkHeight = tree.height * 0.58;
+        trunks.setMatrixAt(index, new THREE.Matrix4().compose(
+          new THREE.Vector3(tree.x, tree.ground + trunkHeight * 0.5, tree.z),
+          new THREE.Quaternion(),
+          new THREE.Vector3(tree.radius * 0.22, trunkHeight, tree.radius * 0.22)
+        ));
+        crowns.forEach((crown, layer) => {
+          const crownRadius = tree.radius * (1 - layer * 0.23);
+          const crownHeight = tree.height * (0.4 - layer * 0.055);
+          crown.setMatrixAt(index, new THREE.Matrix4().compose(
+            new THREE.Vector3(tree.x, tree.ground + tree.height * (0.49 + layer * 0.17), tree.z),
+            new THREE.Quaternion(),
+            new THREE.Vector3(crownRadius, crownHeight, crownRadius)
+          ));
+        });
+      });
+      [trunks].concat(crowns).forEach((batch) => {
+        batch.instanceMatrix.needsUpdate = true;
+        batch.castShadow = state.qualityTier !== 'low';
+        batch.receiveShadow = true;
+        scene.add(batch);
+      });
     }
 
     function createMainlandAndCity() {
-      const terrainGeometry = new THREE.PlaneGeometry(landRadius * 2.16, landRadius * 2.16, 64, 64);
+      const terrainSegments = state.qualityTier === 'low' ? 112 : state.qualityTier === 'medium' ? 136 : 160;
+      const terrainGeometry = new THREE.PlaneGeometry(landRadius * 2.18, landRadius * 2.18, terrainSegments, terrainSegments);
       terrainGeometry.rotateX(-Math.PI / 2);
       const positions = terrainGeometry.attributes.position;
+      const colors = new Float32Array(positions.count * 3);
+      const sand = new THREE.Color(0xc9b58e);
+      const grass = new THREE.Color(0x637f4e);
+      const dryGrass = new THREE.Color(0x85774d);
+      const rock = new THREE.Color(0x77756a);
+      const color = new THREE.Color();
       for (let i = 0; i < positions.count; i++) {
         const x = positions.getX(i) + landCenterX;
         const z = positions.getZ(i);
-        positions.setY(i, sampleLandHeight(x, z) || -20);
+        const height = sampleLandHeight(x, z);
+        positions.setY(i, height === null ? -20 : height);
+        if (height === null) {
+          color.setHex(0x31443c);
+        } else {
+          const noise = terrainNoise(x / 19, z / 19, 41);
+          const localRadius = Math.hypot((x - landCenterX) / landRadius, z / landRadius);
+          color.copy(height > 31 ? rock : (z > 88 ? dryGrass : grass));
+          if (height < 5.2) {
+            color.lerp(sand, THREE.MathUtils.clamp((5.2 - height) / 2.8, 0, 1));
+          } else if (height > 25) {
+            color.lerp(rock, THREE.MathUtils.clamp((height - 25) / 20, 0, 0.88));
+          }
+          color.multiplyScalar(0.91 + noise * 0.11 + Math.max(0, 0.72 - localRadius) * 0.04);
+        }
+        colors[i * 3] = color.r;
+        colors[i * 3 + 1] = color.g;
+        colors[i * 3 + 2] = color.b;
       }
+      terrainGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
       terrainGeometry.computeVertexNormals();
       const terrain = new THREE.Mesh(terrainGeometry, landGroundMaterial);
       terrain.position.x = landCenterX;
       terrain.receiveShadow = true;
       scene.add(terrain);
 
-      const roadGeometry = new THREE.BoxGeometry(1, 0.12, 1);
-      const roadSegments = 24;
-      const roadAcross = new THREE.InstancedMesh(roadGeometry, landRoadMaterial, roadSegments);
-      const roadAlong = new THREE.InstancedMesh(roadGeometry, landRoadMaterial, roadSegments);
-      const matrix = new THREE.Matrix4();
-      const quaternion = new THREE.Quaternion();
-      const scale = new THREE.Vector3();
-      const position = new THREE.Vector3();
-      for (let i = 0; i < roadSegments; i++) {
-        const offset = (i - (roadSegments - 1) / 2) * 10;
-        const x = landCenterX + offset;
-        const z = offset;
-        const acrossHeight = sampleLandHeight(x, 0) || 0;
-        const alongHeight = sampleLandHeight(landCenterX, z) || 0;
-        scale.set(10.2, 1, 7);
-        position.set(x, acrossHeight + 0.08, 0);
-        matrix.compose(position, quaternion, scale);
-        roadAcross.setMatrixAt(i, matrix);
-        scale.set(7, 1, 10.2);
-        position.set(landCenterX, alongHeight + 0.08, z);
-        matrix.compose(position, quaternion, scale);
-        roadAlong.setMatrixAt(i, matrix);
-      }
-      roadAcross.instanceMatrix.needsUpdate = true;
-      roadAlong.instanceMatrix.needsUpdate = true;
-      roadAcross.castShadow = false;
-      roadAlong.castShadow = false;
-      scene.add(roadAcross, roadAlong);
-
-      const buildingSpots = [
-        [-34, -36], [-16, -36], [16, -36], [34, -36],
-        [-34, 36], [-16, 36], [16, 36], [34, 36],
-        [-38, -16], [-38, 16], [38, -16], [38, 16],
+      const roadPaths = [
+        [[66, 0], [112, 0], [156, 12], [201, 0], [280, 0]],
+        [[228, -70], [280, -73], [337, -66]],
+        [[224, 71], [280, 74], [340, 67]],
+        [[211, -39], [280, -42], [350, -34]],
+        [[210, 39], [280, 43], [349, 36]],
+        [[245, -72], [246, -40], [245, 0], [245, 39], [243, 73]],
+        [[315, -70], [314, -36], [316, 0], [315, 38], [317, 70]],
       ];
-      const buildingColors = [0x9b8060, 0x777d82, 0xb69b77].map((color) =>
-        new THREE.MeshStandardMaterial({ color, roughness: 0.9 })
-      );
-      const buildingCounts = [0, 0, 0];
-      buildingSpots.forEach((spot, index) => {
-        buildingCounts[index % buildingColors.length]++;
-      });
-      const buildings = buildingColors.map((material, index) =>
-        new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), material, buildingCounts[index])
-      );
-      const placed = [0, 0, 0];
-      buildingSpots.forEach((spot, index) => {
-        const x = landCenterX + spot[0];
-        const z = spot[1];
-        const height = 8 + (index * 7 % 13);
-        const ground = sampleLandHeight(x, z) || 0;
-        cityBuildingBounds.push({ x, z, halfX: 6, halfZ: 7 });
-        const colorIndex = index % buildingColors.length;
-        scale.set(10, height, 12);
-        position.set(x, ground + height / 2 + 0.16, z);
-        matrix.compose(position, quaternion, scale);
-        buildings[colorIndex].setMatrixAt(placed[colorIndex]++, matrix);
-      });
-      buildings.forEach((building) => {
-        building.instanceMatrix.needsUpdate = true;
-        building.castShadow = true;
-        building.receiveShadow = true;
-        scene.add(building);
+      roadPaths.forEach((path, index) => {
+        addRoadRibbon(path, index === 0 ? 8.5 : 6.2, landRoadMaterial, 0.22);
+        if (index === 0) {
+          const centerline = path.map((point) => [point[0], point[1] + 1.15]);
+          addRoadRibbon(centerline, 0.2, landRoadLineMaterial, 0.24);
+        }
       });
 
-      const harborHeight = sampleLandHeight(landCenterX, 0) || 0;
-      const garage = new THREE.Mesh(
-        new THREE.BoxGeometry(10, 5, 9),
-        new THREE.MeshStandardMaterial({ color: 0x35636c, roughness: 0.85 })
+      const buildingWindows = [];
+      const lots = [
+        [-60, -53, 12, 13, 14], [-31, -53, 14, 14, 22], [8, -53, 13, 15, 17],
+        [52, -51, 15, 14, 25], [-59, -14, 13, 16, 19], [60, -13, 14, 15, 15],
+        [-59, 18, 13, 15, 24], [61, 18, 14, 16, 19], [-55, 52, 16, 14, 18],
+        [-20, 55, 14, 15, 28], [20, 55, 15, 14, 21], [54, 53, 14, 16, 17],
+      ];
+      lots.forEach((lot, index) => {
+        addCityBuilding(landCenterX + lot[0], lot[1], lot[2], lot[3], lot[4], index, buildingWindows);
+      });
+      const windowMesh = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(1.15, 1.35, 0.12),
+        landWindowMaterial,
+        buildingWindows.length
       );
-      garage.position.set(landCenterX + 58, (sampleLandHeight(landCenterX + 58, 10) || harborHeight) + 2.5, 10);
-      garage.castShadow = true;
-      garage.receiveShadow = true;
-      scene.add(garage);
+      buildingWindows.forEach((matrix, index) => windowMesh.setMatrixAt(index, matrix));
+      windowMesh.instanceMatrix.needsUpdate = true;
+      scene.add(windowMesh);
+      createHarborDock();
+
+      const rockPositions = [];
+      for (let index = 0; index < 78; index++) {
+        const angle = index * 2.399963;
+        const radius = landRadius * (0.78 + (index % 7) * 0.025);
+        const x = landCenterX + Math.cos(angle) * radius;
+        const z = Math.sin(angle) * radius;
+        const ground = sampleLandHeight(x, z);
+        if (ground !== null && ground < 17 && Math.hypot(x - landCenterX, z) > 85) {
+          rockPositions.push({ x, z, y: ground, size: 1.2 + (index % 5) * 0.55, angle });
+        }
+      }
+      const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), landRockMaterial, rockPositions.length);
+      rockPositions.forEach((rockData, index) => {
+        const matrix = new THREE.Matrix4().compose(
+          new THREE.Vector3(rockData.x, rockData.y + rockData.size * 0.42, rockData.z),
+          new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rockData.angle, 0)),
+          new THREE.Vector3(rockData.size * 1.4, rockData.size, rockData.size * 1.15)
+        );
+        rocks.setMatrixAt(index, matrix);
+      });
+      rocks.instanceMatrix.needsUpdate = true;
+      rocks.castShadow = true;
+      rocks.receiveShadow = true;
+      scene.add(rocks);
+      createLowPolyForest();
     }
 
     function createVehicleModel(type) {
       const root = new THREE.Group();
       const bundledModelKey = type === 'car' ? 'sportsCar' : type;
+      if (type === 'boat') {
+        if (gameModelTemplates.sailboat) {
+          root.add(fitGameModel(gameModelTemplates.sailboat, new THREE.Vector3(15, 8, 13)));
+        } else {
+          root.add(createDefaultTallShip().scene);
+        }
+        return root;
+      }
       if (['car', 'tank', 'plane'].includes(type) && gameModelTemplates[bundledModelKey]) {
         root.add(fitGameModel(
           gameModelTemplates[bundledModelKey],
@@ -5984,35 +6703,34 @@
       return root;
     }
 
-    function setVehicleType(type) {
-      if (!['boat', 'car', 'tank', 'plane'].includes(type) || gameState.vehicleType === type) return;
-      const previous = gameState.vehicleType;
-      gameState.vehicleType = type;
-      state.shipSpeedKnots = 0;
-      if (type === 'boat') {
-        landVehicleRoot.visible = false;
-        vesselRoot.visible = true;
-        state.shipX = 0;
-        state.shipZ = 0;
-        state.shipHeadingRad = 0;
-        state.waterlineOffset = 0;
-      } else {
-        if (previous === 'boat') {
-          state.shipX = landCenterX;
-          state.shipZ = 0;
-          state.shipHeadingRad = 0;
+    function createParkedVehicle(type, x, z, heading) {
+      const root = new THREE.Group();
+      root.add(createVehicleModel(type));
+      const ground = sampleLandHeight(x, z);
+      root.position.set(x, type === 'boat' ? 0.15 : (ground || 0) + 0.12, z);
+      root.rotation.y = heading;
+      root.userData.vehicleType = type;
+      root.traverse((part) => {
+        if (part.isMesh) {
+          part.castShadow = true;
+          part.receiveShadow = true;
         }
-        vesselRoot.visible = false;
-        landVehicleRoot.clear();
-        activeVehicleModel = createVehicleModel(type);
-        landVehicleRoot.add(activeVehicleModel);
-        landVehicleRoot.visible = true;
-        const ground = sampleLandHeight(state.shipX, state.shipZ) || 0;
-        landVehicleRoot.position.set(state.shipX, ground + (type === 'plane' ? 8 : 1.1), state.shipZ);
-        state.waterlineOffset = landVehicleRoot.position.y;
-        setCameraMode('chase');
-      }
-      prevShipPos.set(state.shipX, 0, state.shipZ);
+      });
+      scene.add(root);
+      const vehicle = { type, root, x, z, heading };
+      parkedVehicles.push(vehicle);
+      return vehicle;
+    }
+
+    function refreshParkedVehicleModels(type) {
+      parkedVehicles.forEach((vehicle) => {
+        if (vehicle.type !== type || vehicle === occupiedVehicle) return;
+        vehicle.root.clear();
+        vehicle.root.add(createVehicleModel(type));
+      });
+    }
+
+    function updateVehicleButtons(type) {
       document.querySelectorAll('.vehicle-btn').forEach((button) => {
         const selected = button.dataset.vehicle === type;
         button.classList.toggle('bg-cyan-500/25', selected);
@@ -6020,7 +6738,170 @@
         button.classList.toggle('font-semibold', selected);
         button.classList.toggle('text-slate-300', !selected);
       });
-      showToast(`${type[0].toUpperCase()}${type.slice(1)} selected. W/S to move, A/D to steer, F to fire.`);
+    }
+
+    function enterParkedVehicle(vehicle) {
+      if (!vehicle || gameState.vehicleType !== 'foot') return false;
+      occupiedVehicle = vehicle;
+      vehicle.root.visible = false;
+      gameState.vehicleType = vehicle.type;
+      state.shipX = vehicle.x;
+      state.shipZ = vehicle.z;
+      state.shipHeadingRad = vehicle.heading;
+      state.shipSpeedKnots = 0;
+      state.waterlineOffset = vehicle.type === 'boat' ? 0 : vehicle.root.position.y;
+      walkVel.x = 0;
+      walkVel.z = 0;
+      captainAvatar.visible = true;
+      if (vehicle.type === 'boat') {
+        vesselRoot.add(captainAvatar);
+        respawnPlayerOnDeck();
+        landVehicleRoot.visible = false;
+        vesselRoot.position.set(state.shipX, 0, state.shipZ);
+        vesselRoot.rotation.set(0, state.shipHeadingRad, 0);
+        vesselRoot.visible = true;
+      } else {
+        scene.remove(captainAvatar);
+        vesselRoot.visible = false;
+        landVehicleRoot.clear();
+        activeVehicleModel = createVehicleModel(vehicle.type);
+        landVehicleRoot.add(activeVehicleModel);
+        const ground = sampleLandHeight(state.shipX, state.shipZ) || 0;
+        const height = vehicle.type === 'plane' ? 8 : 0.12;
+        landVehicleRoot.position.set(state.shipX, ground + height, state.shipZ);
+        landVehicleRoot.rotation.set(0, state.shipHeadingRad, 0);
+        landVehicleRoot.visible = true;
+        state.waterlineOffset = landVehicleRoot.position.y;
+      }
+      setCameraMode('chase');
+      chaseCurrentPos.set(state.shipX - 18, state.waterlineOffset + 8, state.shipZ - 22);
+      prevShipPos.set(state.shipX, 0, state.shipZ);
+      updateVehicleButtons(vehicle.type);
+      updateVehicleInteractionPrompt();
+      updateGameHud(true);
+      showToast(`Entered ${vehicle.type}. Press E to leave.`);
+      return true;
+    }
+
+    function exitCurrentVehicle() {
+      if (gameState.vehicleType === 'foot' || !occupiedVehicle) return false;
+      const vehicle = occupiedVehicle;
+      const groundBelow = sampleLandHeight(state.shipX, state.shipZ);
+      if (vehicle.type === 'plane' && (groundBelow === null || landVehicleRoot.position.y - groundBelow > 4)) {
+        showToast('Land the plane before leaving it.');
+        return false;
+      }
+
+      const forwardX = Math.sin(state.shipHeadingRad);
+      const forwardZ = Math.cos(state.shipHeadingRad);
+      const rightX = Math.cos(state.shipHeadingRad);
+      const rightZ = -Math.sin(state.shipHeadingRad);
+      const offsets = vehicle.type === 'boat'
+        ? [[42, 0], [36, 8], [48, -8], [54, 0]]
+        : [[0, 4], [0, -4], [-4, 0], [4, 0], [-7, 0]];
+      let spawn = null;
+      for (const [forward, right] of offsets) {
+        const x = state.shipX + forwardX * forward + rightX * right;
+        const z = state.shipZ + forwardZ * forward + rightZ * right;
+        const floor = walkSurfaceHeight(x, z);
+        const blocked = cityBuildingBounds.some((building) =>
+          Math.abs(x - building.x) < building.halfX + 0.5 &&
+          Math.abs(z - building.z) < building.halfZ + 0.5
+        );
+        if (floor !== null && !blocked && !parkedVehicles.some((other) =>
+          other !== vehicle && other.root.visible && Math.hypot(x - other.root.position.x, z - other.root.position.z) < 3.1
+        )) {
+          spawn = { x, z, floor };
+          break;
+        }
+      }
+      if (!spawn) {
+        showToast(vehicle.type === 'boat'
+          ? 'Bring the boat alongside the harbor or a beach before leaving it.'
+          : 'Find a clear, level spot before leaving this vehicle.');
+        return false;
+      }
+
+      vehicle.x = state.shipX;
+      vehicle.z = state.shipZ;
+      vehicle.heading = state.shipHeadingRad;
+      vehicle.root.position.set(vehicle.x, vehicle.type === 'boat' ? 0.15 : (groundBelow || 0) + 0.12, vehicle.z);
+      vehicle.root.rotation.y = vehicle.heading;
+      vehicle.root.visible = true;
+      occupiedVehicle = null;
+      vesselRoot.visible = false;
+      landVehicleRoot.visible = false;
+      landVehicleRoot.clear();
+      gameState.vehicleType = 'foot';
+      state.shipSpeedKnots = 0;
+      state.walkVelY = 0;
+      state.walkGrounded = true;
+      walkVel.x = 0;
+      walkVel.z = 0;
+      state.shipX = spawn.x;
+      state.shipZ = spawn.z;
+      state.waterlineOffset = spawn.floor;
+      state.walkYawOffset = vehicle.heading;
+      captainAvatar.position.set(spawn.x, spawn.floor, spawn.z);
+      captainAvatar.rotation.y = state.walkYawOffset;
+      captainAvatar.visible = true;
+      scene.add(captainAvatar);
+      setCameraMode('chase');
+      chaseCurrentPos.set(spawn.x - 7, spawn.floor + 4, spawn.z - 10);
+      prevShipPos.set(state.shipX, 0, state.shipZ);
+      updateVehicleButtons('foot');
+      updateVehicleInteractionPrompt();
+      updateGameHud(true);
+      showToast(`Left ${vehicle.type}. Walk to a vehicle and press E to enter.`);
+      return true;
+    }
+
+    function nearestParkedVehicle(maxDistance, type) {
+      let nearest = null;
+      let nearestDistance = maxDistance;
+      parkedVehicles.forEach((vehicle) => {
+        if (!vehicle.root.visible || (type && vehicle.type !== type)) return;
+        const distance = Math.hypot(vehicle.root.position.x - state.shipX, vehicle.root.position.z - state.shipZ);
+        if (distance < nearestDistance) {
+          nearest = vehicle;
+          nearestDistance = distance;
+        }
+      });
+      return nearest ? { vehicle: nearest, distance: nearestDistance } : null;
+    }
+
+    function updateVehicleInteractionPrompt() {
+      if (!vehiclePrompt || !vehicleInteractionText) return;
+      if (gameState.vehicleType !== 'foot') {
+        vehicleInteractionText.textContent = `Leave ${gameState.vehicleType}`;
+        vehiclePrompt.classList.remove('hidden');
+        vehiclePrompt.classList.add('flex');
+        return;
+      }
+      const nearby = nearestParkedVehicle(14);
+      if (!nearby) {
+        vehiclePrompt.classList.add('hidden');
+        vehiclePrompt.classList.remove('flex');
+        return;
+      }
+      vehicleInteractionText.textContent = `Enter ${nearby.vehicle.type}`;
+      vehiclePrompt.classList.remove('hidden');
+      vehiclePrompt.classList.add('flex');
+    }
+
+    function setVehicleType(type) {
+      if (!['boat', 'car', 'tank', 'plane'].includes(type)) return;
+      if (gameState.vehicleType !== 'foot') {
+        if (type === gameState.vehicleType) exitCurrentVehicle();
+        else showToast(`Leave the ${gameState.vehicleType} before entering another vehicle.`);
+        return;
+      }
+      const nearby = nearestParkedVehicle(14, type);
+      if (!nearby) {
+        showToast(`Walk within 14 m of the ${type} and press E to enter it.`);
+        return;
+      }
+      enterParkedVehicle(nearby.vehicle);
     }
 
     document.querySelectorAll('.vehicle-btn').forEach((button) => {
@@ -6079,6 +6960,21 @@
       scene.add(island);
       gameIslandDecorations.push({ root: island, x, z, radius, seed });
       return island;
+    }
+
+    function replaceRaiderShipVisual(enemy) {
+      if (!gameModelTemplates.sailboat) return;
+      enemy.root.children.slice().forEach((child) => {
+        if (child === enemy.label) return;
+        enemy.root.remove(child);
+        child.traverse((part) => {
+          if (part.geometry) part.geometry.dispose();
+        });
+      });
+      enemy.root.add(fitGameModel(
+        gameModelTemplates.sailboat,
+        enemy.isBoss ? new THREE.Vector3(14, 7, 13) : new THREE.Vector3(11, 5.5, 11)
+      ));
     }
 
     function createRaiderShip(seed, isBoss) {
@@ -6149,7 +7045,7 @@
 
       const scale = isBoss ? 1.35 : 1;
       root.scale.setScalar(scale);
-      return {
+      const enemy = {
         root,
         name: isBoss ? 'Ironwake Captain' : ['Gullbreaker', 'Blackfin Raider', 'Rustwater Corsair', 'Dreadtide Scout'][(seed - 1) % 4],
         health: isBoss ? 190 + gameState.wave * 18 : 70 + gameState.wave * 10,
@@ -6163,6 +7059,8 @@
         sinkTimer: 0,
         label: null,
       };
+      replaceRaiderShipVisual(enemy);
+      return enemy;
     }
 
     function spawnSalvage(x, z, amount) {
@@ -6244,6 +7142,10 @@
 
     function firePlayerBroadside() {
       if (gameState.over || gameState.fireCooldown > 0) return;
+      if (gameState.vehicleType === 'foot') {
+        showToast('Enter a vehicle to use its weapons.');
+        return;
+      }
       const rightX = Math.cos(state.shipHeadingRad);
       const rightZ = -Math.sin(state.shipHeadingRad);
       let target = null;
@@ -6386,19 +7288,20 @@
       }
 
       const repairCost = gameState.health < gameState.maxHealth ? 25 : 'Full';
-      dom.gameRepairBtn.textContent = repairCost === 'Full' ? 'Hull Full' : `Repair [R] · ${repairCost}`;
+      dom.gameRepairBtn.textContent = repairCost === 'Full'
+        ? 'Hull Full'
+        : `Repair [${formatKeyCode(keyBindings.repair)}] · ${repairCost}`;
       dom.gameRepairBtn.disabled = repairCost === 'Full' || gameState.gold < 25 || gameState.over;
       dom.gameRepairBtn.classList.toggle('opacity-45', dom.gameRepairBtn.disabled);
       const upgradeCost = 120 + gameState.cannonLevel * 100;
-      dom.gameUpgradeBtn.textContent = `Cannon Lv.${gameState.cannonLevel + 1} · ${upgradeCost}`;
+      dom.gameUpgradeBtn.textContent = `Cannon [${formatKeyCode(keyBindings.upgrade)}] · ${upgradeCost}`;
       dom.gameUpgradeBtn.disabled = gameState.gold < upgradeCost || gameState.over;
       dom.gameUpgradeBtn.classList.toggle('opacity-45', dom.gameUpgradeBtn.disabled);
-      dom.gameFireBtn.disabled = gameState.over || gameState.fireCooldown > 0;
+      dom.gameFireBtn.disabled = gameState.over || gameState.fireCooldown > 0 || gameState.vehicleType === 'foot';
       dom.gameFireBtn.classList.toggle('opacity-45', dom.gameFireBtn.disabled);
     }
 
     function restartVoyage() {
-      setVehicleType('boat');
       gameState.enemies.forEach((enemy) => {
         scene.remove(enemy.root);
         disposeGameEntity(enemy.root);
@@ -6419,10 +7322,7 @@
       gameState.over = false;
       gameState.nextWaveTimer = 0;
       gameState.fireCooldown = 0;
-      state.shipX = 0;
-      state.shipZ = 0;
-      state.shipHeadingRad = 0;
-      state.shipSpeedKnots = 0;
+      resetPlayerToHarbor();
       dom.gameOverOverlay.classList.add('hidden');
       dom.gameOverOverlay.classList.remove('flex');
       if (state.cameraMode === 'orbit') {
@@ -6437,6 +7337,10 @@
     function updateGameCombat(dt) {
       gameState.fireCooldown = Math.max(0, gameState.fireCooldown - dt);
       gameState.hudTimer += dt;
+      if (gameState.vehicleType === 'foot') {
+        updateGameHud(false);
+        return;
+      }
       const alive = gameState.enemies.filter((enemy) => !enemy.sinking);
 
       for (let enemyIndex = gameState.enemies.length - 1; enemyIndex >= 0; enemyIndex--) {
@@ -6571,20 +7475,66 @@
       updateGameHud(false);
     }
 
+    function resetPlayerToHarbor() {
+      if (occupiedVehicle) {
+        occupiedVehicle.x = state.shipX;
+        occupiedVehicle.z = state.shipZ;
+        occupiedVehicle.heading = state.shipHeadingRad;
+        const ground = sampleLandHeight(state.shipX, state.shipZ);
+        occupiedVehicle.root.position.set(state.shipX, occupiedVehicle.type === 'boat' ? 0.15 : (ground || 0) + 0.12, state.shipZ);
+        occupiedVehicle.root.rotation.y = state.shipHeadingRad;
+        occupiedVehicle.root.visible = true;
+      }
+      occupiedVehicle = null;
+      gameState.vehicleType = 'foot';
+      state.shipX = 77;
+      state.shipZ = 8;
+      state.shipHeadingRad = 0;
+      state.shipSpeedKnots = 0;
+      state.waterlineOffset = walkSurfaceHeight(state.shipX, state.shipZ) || 2;
+      state.walkLocalY = state.waterlineOffset;
+      state.walkLocalX = state.shipX;
+      state.walkLocalZ = state.shipZ;
+      state.walkYawOffset = 0;
+      state.walkVelY = 0;
+      state.walkGrounded = true;
+      walkVel.x = 0;
+      walkVel.z = 0;
+      vesselRoot.visible = false;
+      landVehicleRoot.visible = false;
+      landVehicleRoot.clear();
+      activeVehicleModel = null;
+      captainAvatar.position.set(state.shipX, state.waterlineOffset, state.shipZ);
+      captainAvatar.rotation.set(0, 0, 0);
+      captainAvatar.visible = true;
+      scene.add(captainAvatar);
+      state.chaseYawOffset = 0;
+      state.chasePitchOffset = 0.34;
+      setCameraMode('chase');
+      chaseCurrentPos.set(state.shipX - 7, state.waterlineOffset + 5, state.shipZ - 10);
+      prevShipPos.set(state.shipX, 0, state.shipZ);
+      updateVehicleButtons('foot');
+    }
+
     function startVoyage() {
       gameState.islands = [
-        { x: 92, z: 54, radius: 18 },
-        { x: -116, z: 46, radius: 15 },
-        { x: 36, z: -132, radius: 21 },
-        { x: -158, z: -117, radius: 17 },
+        { x: -142, z: 92, radius: 18 },
+        { x: 110, z: -302, radius: 15 },
+        { x: 572, z: 28, radius: 21 },
+        { x: 316, z: 328, radius: 17 },
         { x: landCenterX, z: 0, radius: landRadius },
       ];
       createMainlandAndCity();
-      createGameIsland(92, 54, 18, 1.4);
-      createGameIsland(-116, 46, 15, 2.2);
-      createGameIsland(36, -132, 21, 0.8);
-      createGameIsland(-158, -117, 17, 2.9);
+      createGameIsland(-142, 92, 18, 1.4);
+      createGameIsland(110, -302, 15, 2.2);
+      createGameIsland(572, 28, 21, 0.8);
+      createGameIsland(316, 328, 17, 2.9);
+      createParkedVehicle('boat', 12, 0, Math.PI / 2);
+      createParkedVehicle('car', 83, 8, 0);
+      createParkedVehicle('tank', 104, -17, 0);
+      createParkedVehicle('plane', 127, 24, Math.PI / 2);
       loadBundledWorldModels();
+      resetPlayerToHarbor();
       spawnRaiderWave();
       updateGameHud(true);
     }
@@ -6594,34 +7544,80 @@
     dom.gameUpgradeBtn.addEventListener('click', upgradePlayerCannons);
     dom.gameRestartBtn.addEventListener('click', restartVoyage);
 
-    // Keyboard Shortcuts: F = Fire, R = Repair, U = Upgrade, C = Cycle Camera, G = Deck, V = Helm, H = HUD
     window.addEventListener('keydown', (e) => {
-      keysPressed[e.code] = true;
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.isContentEditable) return;
+      if (pendingKeyBinding) {
+        e.preventDefault();
+        if (e.code === 'Escape') {
+          pendingKeyBinding = null;
+          updateKeyBindingUi();
+          return;
+        }
 
-      if (e.code === 'KeyF') {
+        const isControlBinding = e.code === 'ControlLeft' || e.code === 'ControlRight';
+        const blocked = !e.code || e.code === 'Tab' || e.code === 'CapsLock' ||
+          e.code === 'AltLeft' || e.code === 'AltRight' ||
+          e.code === 'MetaLeft' || e.code === 'MetaRight' ||
+          !isBindableKeyCode(e.code) ||
+          (e.ctrlKey && !isControlBinding) ||
+          (e.altKey || e.metaKey) ||
+          (isControlBinding && pendingKeyBinding !== 'deckCrouch');
+        if (blocked) {
+          showToast('That key cannot be used for a game binding. Press a regular key or Escape to cancel.');
+          return;
+        }
+
+        const conflict = keyBindingDefinitions.find((definition) =>
+          definition.id !== pendingKeyBinding &&
+          (keyBindings[definition.id] === e.code || definition.alternates.includes(e.code))
+        );
+        if (conflict) {
+          showToast(`${formatKeyCode(e.code)} is already used by ${conflict.label}. Choose another key.`);
+          return;
+        }
+
+        keyBindings[pendingKeyBinding] = e.code;
+        pendingKeyBinding = null;
+        saveKeyBindings();
+        updateKeyBindingUi();
+        showToast('Keyboard binding updated.');
+        return;
+      }
+
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' ||
+          e.target.tagName === 'SELECT' || e.target.isContentEditable) return;
+      keysPressed[e.code] = true;
+
+      if (e.code === keyBindings.interact && !e.repeat) {
+        if (gameState.vehicleType === 'foot') {
+          const nearby = nearestParkedVehicle(14);
+          if (nearby) enterParkedVehicle(nearby.vehicle);
+          else showToast('Move closer to a parked vehicle to enter it.');
+        } else {
+          exitCurrentVehicle();
+        }
+      } else if (e.code === keyBindings.fire && !e.repeat) {
         firePlayerBroadside();
-      } else if (e.code === 'KeyR') {
+      } else if (e.code === keyBindings.repair && !e.repeat) {
         repairPlayerHull();
-      } else if (e.code === 'KeyU') {
+      } else if (e.code === keyBindings.upgrade && !e.repeat) {
         upgradePlayerCannons();
-      } else if (e.code === 'Digit1') {
+      } else if (e.code === keyBindings.boardBoat && !e.repeat) {
         setVehicleType('boat');
-      } else if (e.code === 'Digit2') {
+      } else if (e.code === keyBindings.boardCar && !e.repeat) {
         setVehicleType('car');
-      } else if (e.code === 'Digit3') {
+      } else if (e.code === keyBindings.boardTank && !e.repeat) {
         setVehicleType('tank');
-      } else if (e.code === 'Digit4') {
+      } else if (e.code === keyBindings.boardPlane && !e.repeat) {
         setVehicleType('plane');
-      } else if (e.code === 'KeyC') {
+      } else if (e.code === keyBindings.cycleCamera && !e.repeat) {
         const order = ['orbit', 'chase', 'walk', 'fpv', 'bow'];
         const next = order[(order.indexOf(state.cameraMode) + 1) % order.length];
         setCameraMode(next);
-      } else if (e.code === 'KeyG') {
+      } else if (e.code === keyBindings.toggleDeckWalk && !e.repeat) {
         setCameraMode(state.cameraMode === 'walk' ? 'orbit' : 'walk');
-      } else if (e.code === 'KeyV') {
+      } else if (e.code === keyBindings.toggleFpv && !e.repeat) {
         setCameraMode(state.cameraMode === 'fpv' ? 'orbit' : 'fpv');
-      } else if (e.code === 'KeyH') {
+      } else if (e.code === keyBindings.toggleHud && !e.repeat) {
         state.hudVisible = !state.hudVisible;
         dom.hudTopLeft.classList.toggle('hud-hidden', !state.hudVisible);
         dom.hudBottomLeft.classList.toggle('hud-hidden', !state.hudVisible);

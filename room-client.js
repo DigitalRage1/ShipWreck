@@ -1,6 +1,11 @@
 (function () {
-  const allowedVehicles = ['boat', 'car', 'tank', 'plane'];
-  const stunServers = [{ urls: 'stun:stun.l.google.com:19302' }];
+  const allowedVehicles = ['boat', 'car', 'tank', 'plane', 'foot'];
+  const stunServers = [
+    { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun.services.mozilla.com:3478' },
+  ];
 
   function makeId() {
     return Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
@@ -58,30 +63,66 @@
       }, 250);
     },
 
-    _newConnection() {
+    _newConnection(settings) {
       if (typeof RTCPeerConnection !== 'function') {
         throw new Error('This browser does not support WebRTC peer connections.');
       }
-      return new RTCPeerConnection({ iceServers: stunServers });
+      const options = settings || {};
+      const turnUrl = typeof options.turnUrl === 'string' ? options.turnUrl.trim() : '';
+      const turnUsername = typeof options.turnUsername === 'string' ? options.turnUsername.trim() : '';
+      const turnCredential = typeof options.turnCredential === 'string' ? options.turnCredential : '';
+      const iceServers = stunServers.slice();
+      if (turnUrl) {
+        if (!/^turns?:/i.test(turnUrl)) {
+          throw new Error('TURN server addresses must start with turn: or turns:.');
+        }
+        if (!turnUsername || !turnCredential) {
+          throw new Error('Enter both the TURN username and credential, or leave all TURN fields blank.');
+        }
+        iceServers.push({ urls: turnUrl, username: turnUsername, credential: turnCredential });
+      } else if (turnUsername || turnCredential) {
+        throw new Error('Enter a TURN server address, username, and credential together.');
+      }
+      return new RTCPeerConnection({ iceServers, iceCandidatePoolSize: 2 });
     },
 
     async _waitForIceGathering(pc) {
-      if (pc.iceGatheringState === 'complete') return;
-      await new Promise((resolve) => {
+      if (pc.iceGatheringState === 'complete') return true;
+      return new Promise((resolve, reject) => {
         let finished = false;
-        const finish = () => {
+        let settleTimer = null;
+        const finish = (complete, error) => {
           if (finished) return;
           finished = true;
           window.clearTimeout(timeout);
+          window.clearTimeout(settleTimer);
+          pc.removeEventListener('icecandidate', onCandidate);
           pc.removeEventListener('icegatheringstatechange', onChange);
-          resolve();
+          if (error) reject(error);
+          else resolve(complete);
         };
-        const onChange = () => {
-          if (pc.iceGatheringState === 'complete') finish();
+        const observe = () => {
+          if (pc.iceGatheringState === 'complete') {
+            finish(true);
+            return;
+          }
+          window.clearTimeout(settleTimer);
+          if (pc.localDescription && pc.localDescription.sdp.includes('a=candidate:')) {
+            settleTimer = window.setTimeout(() => finish(false), 2500);
+          }
         };
-        const timeout = window.setTimeout(finish, 12000);
+        const onCandidate = () => observe();
+        const onChange = () => observe();
+        const timeout = window.setTimeout(() => {
+          if (pc.localDescription && pc.localDescription.sdp.includes('a=candidate:')) {
+            finish(false);
+          } else {
+            finish(false, new Error('ICE gathering timed out without any candidates. Check STUN access or configure a TURN relay.'));
+          }
+        }, 15000);
+        pc.addEventListener('icecandidate', onCandidate);
         pc.addEventListener('icegatheringstatechange', onChange);
-        onChange();
+        observe();
       });
     },
 
@@ -89,6 +130,7 @@
       const options = settings || {};
       if (this.active && !this.isHost) throw new Error('Disconnect from the current room before hosting one.');
       if (this.isHost && this.hostConnections.size >= 15) throw new Error('This room is full (16 players maximum).');
+      const pc = this._newConnection(options);
       if (!this.isHost) {
         this.isHost = true;
         this.active = true;
@@ -104,23 +146,29 @@
       }
 
       const peerId = makeId();
-      const pc = this._newConnection();
       const context = { id: peerId, pc, channel: null, authenticated: false, state: {} };
       this.hostConnections.set(peerId, context);
       this._watchHostConnection(context);
       const channel = pc.createDataChannel('saltwake', { ordered: true });
       this._attachHostChannel(context, channel);
+      let iceGatheringComplete = true;
 
       try {
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
-        await this._waitForIceGathering(pc);
+        this._status('Gathering network routes for the invite…');
+        iceGatheringComplete = await this._waitForIceGathering(pc);
+        if (!pc.localDescription.sdp.includes('a=candidate:')) {
+          throw new Error('No ICE candidates were gathered. Check that STUN traffic is allowed on this network.');
+        }
       } catch (error) {
         this._removeHostConnection(context);
         throw new Error(`Could not create peer invite: ${error.message}`);
       }
 
-      this._status('Invite ready. Share it with one guest.');
+      this._status(iceGatheringComplete
+        ? 'Invite ready. Share it with one guest.'
+        : 'Invite ready with gathered routes. If the guest cannot connect, configure a TURN relay.');
       return JSON.stringify({
         version: 1,
         type: 'offer',
@@ -139,6 +187,7 @@
       const options = settings || {};
       if (this.active || this.connecting) throw new Error('Disconnect from the current peer session first.');
       if (signal.passwordRequired && !options.password) throw new Error('This room requires a password.');
+      const pc = this._newConnection(options);
       this.isHost = false;
       this.active = false;
       this.connecting = true;
@@ -148,7 +197,6 @@
       this.password = options.password || '';
       this.userId = signal.id;
       this.errorReason = null;
-      const pc = this._newConnection();
       const context = {
         pc,
         channel: null,
@@ -157,11 +205,18 @@
         password: this.password,
       };
       this.guestConnection = context;
+      let iceGatheringComplete = true;
       pc.ondatachannel = (event) => this._attachGuestChannel(context, event.channel);
       pc.onconnectionstatechange = () => {
         if (this.guestConnection !== context) return;
         if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
-          this._leaveGuest(this.errorReason || 'Peer connection failed.');
+          this._leaveGuest(this.errorReason || 'Direct peer connection failed. Try another network or configure a TURN relay.');
+        }
+      };
+      pc.oniceconnectionstatechange = () => {
+        if (this.guestConnection === context && pc.iceConnectionState === 'failed') {
+          this.errorReason = 'ICE route failed. Try another network or configure a TURN relay for restrictive NAT/firewall setups.';
+          this._status(this.errorReason);
         }
       };
       this._status('Reading invite and gathering a direct connection…');
@@ -170,13 +225,19 @@
         await pc.setRemoteDescription({ type: 'offer', sdp: signal.sdp });
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
-        await this._waitForIceGathering(pc);
+        this._status('Gathering network routes for the answer…');
+        iceGatheringComplete = await this._waitForIceGathering(pc);
+        if (!pc.localDescription.sdp.includes('a=candidate:')) {
+          throw new Error('No ICE candidates were gathered. Check that STUN traffic is allowed on this network.');
+        }
       } catch (error) {
         this._leaveGuest(`Could not answer invite: ${error.message}`);
         throw new Error(`Could not answer invite: ${error.message}`);
       }
 
-      this._status('Answer ready. Send it to the room host to finish connecting.');
+      this._status(iceGatheringComplete
+        ? 'Answer ready. Send it to the room host to finish connecting.'
+        : 'Answer ready with gathered routes. Send it to the host; use TURN if connection fails.');
       return JSON.stringify({
         version: 1,
         type: 'answer',
@@ -216,7 +277,10 @@
           typeof signal.sdp !== 'string' || signal.sdp.length > 50000) {
         throw new Error(`This is not a valid Saltwake ${expectedType} code.`);
       }
-      if (expectedType === 'offer' && (typeof signal.host !== 'string' || !signal.sdp.includes('a=ice-ufrag:'))) {
+      if (!signal.sdp.includes('a=ice-ufrag:') || !signal.sdp.includes('a=candidate:')) {
+        throw new Error(`The ${expectedType} is missing gathered ICE candidates. Generate a fresh code and copy it completely.`);
+      }
+      if (expectedType === 'offer' && typeof signal.host !== 'string') {
         throw new Error('The invite code is incomplete.');
       }
       return signal;
@@ -225,7 +289,16 @@
     _watchHostConnection(context) {
       context.pc.onconnectionstatechange = () => {
         if (context.pc.connectionState === 'failed' || context.pc.connectionState === 'closed') {
+          const failed = context.pc.connectionState === 'failed';
           this._removeHostConnection(context);
+          if (failed) {
+            this._status('Direct peer connection failed. This network may require a user-supplied TURN relay; none is built into this static site.');
+          }
+        }
+      };
+      context.pc.oniceconnectionstatechange = () => {
+        if (context.pc.iceConnectionState === 'failed') {
+          this._status('ICE route failed. Try another network or configure a TURN relay for restrictive NAT/firewall setups.');
         }
       };
     },

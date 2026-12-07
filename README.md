@@ -1,6 +1,6 @@
 # Saltwake: Open Ocean
 
-An original browser vehicle-action roguelike built on the supplied Three.js sailing simulator. Sail the Caravel, explore the coastal city in a car or tank, fly over the island, fight AI raiders, recover salvage, and survive escalating waves. The terrain and roads are procedural, with bundled models for vehicles, houses, trees, and sailboats. Downloaded Krew.io assets are not used.
+An original browser vehicle-action roguelike built on the supplied Three.js sailing simulator. Explore an irregular, multi-ridge island with roads, a harbor, a coastal town, forests, rocky shorelines, and scattered islets. Walk around the island, enter and leave parked boats, cars, tanks, and planes, fight AI raiders, recover salvage, and survive escalating waves. Terrain and town details are procedural; the bundled licensed models are used for vehicles, houses, trees, palms, and enemy sailboats. Downloaded Krew.io assets are not used.
 
 ## 3D asset credits and licenses
 
@@ -10,7 +10,7 @@ An original browser vehicle-action roguelike built on the supplied Three.js sail
 
 ## Publish on GitHub Pages
 
-In the [ShipWreck repository](https://github.com/DigitalRage1/ShipWreck), open **Settings → Pages** and select **Deploy from a branch**, branch `main`, folder `/ (root)`. GitHub Pages will deploy the site and update it whenever `main` changes. The game will appear at `https://digitalrage1.github.io/ShipWreck/`. No local host URL or custom room server is required. The Three.js/UI libraries still load from CDNs, so players need internet access.
+In the [ShipWreck repository](https://github.com/DigitalRage1/ShipWreck), open **Settings > Pages** and select **Deploy from a branch**, branch `main`, folder `/ (root)`. GitHub Pages will deploy the site and update it whenever `main` changes. The game will appear at `https://digitalrage1.github.io/ShipWreck/`. No local-host URL or custom room server is required. The Three.js/UI libraries still load from CDNs, so players need internet access.
 
 ## Direct peer-to-peer multiplayer
 
@@ -21,13 +21,15 @@ GitHub Pages is static hosting, so it cannot run a multiplayer server. Saltwake 
 3. The guest enters the same password, pastes the invite, and clicks **Join invite**. They send the generated answer code back to the host.
 4. The host pastes that answer and clicks **Apply guest answer**. Repeat with a new invite for each guest.
 
-The password is not embedded in either code; it is checked over WebRTC's encrypted data channel. Player movement, selected vehicle, and chat are sent directly between the host and guests, with the host forwarding updates to other guests. There is no matchmaking or game-data relay. A public STUN service is used only to discover possible network routes; it does not carry game data. Because there is no TURN relay, some restrictive networks may prevent a direct connection. Invite codes are temporary and work only while the host page remains open.
+The password is not embedded in either code; it is checked over WebRTC's encrypted data channel. Player movement, selected vehicle (including on-foot movement), and chat are sent between the host and guests, with the host forwarding updates to other guests. There is no matchmaking or built-in relay. Several public STUN services help discover direct routes, but restrictive NATs or firewalls can still block a direct connection. If that happens, both players can enter credentials for a TURN service they trust under **Advanced: optional TURN relay**. TURN relays encrypted WebRTC traffic and is opt-in; GitHub Pages does not provide TURN. Invite codes are temporary and work only while the host page remains open.
 
 Combat, enemy waves, salvage, and upgrades currently run locally on each player's game; the multiplayer link shares player movement and chat rather than a synchronized co-op campaign.
 
 ## Controls and run loop
 
-- **W / S** move or trim sails; **A / D** steer. Choose boat, car, tank, or plane with **1–4** or the Garage buttons. Cars and tanks drive on the island; **Space / Shift** changes plane altitude.
+- Open **Controls > Keyboard bindings** to change the movement, vehicle, combat, and camera keys in game. Your choices are saved in that browser on that device; **Restore defaults** resets them. Arrow keys remain alternate movement controls.
+- On foot, **W / A / S / D** move, **Shift** sprints, **Space** jumps, and **E** enters or leaves the nearby vehicle. The **1–4** shortcuts and Garage buttons enter a matching vehicle only when you are close to it.
+- In a boat, **W / S** trim sails and **A / D** steer. In a car or tank, **W / S** drive and **A / D** steer. In a plane, **W / S** throttle, **A / D** steer, and **Space / Shift** changes altitude.
 - **F** fire; **R** spend 25 gold to repair; **U** upgrade weapons. Recover floating salvage, clear waves for a bonus, and face a boss every fifth wave.
 - **C** cycle cameras, **G** walk the boat deck, **H** hide/show the HUD.
 - Choose Low, Medium, High, or Ultra graphics in the Realism bar. Low starts selected for Chromebook-friendly play.
