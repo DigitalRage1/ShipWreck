@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Ship GLB Photorealistic Sailing Simulator &amp; Multiplayer Ocean</title>
+  <title>Saltwake — Open Ocean Raider Hunt</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -133,7 +133,7 @@
       </div>
       <div class="min-w-0 flex-1">
         <div class="flex items-center gap-2">
-          <h1 class="truncate text-sm font-bold tracking-tight text-white">Maritime GLB Sailing Studio</h1>
+          <h1 class="truncate text-sm font-bold tracking-tight text-white">Saltwake: Open Ocean</h1>
           <span id="model-badge" class="shrink-0 rounded-md bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-sky-300 border border-sky-400/30">Tall Ship</span>
           <span id="mp-status-pill" class="shrink-0 rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-400 border border-white/10">Solo</span>
         </div>
@@ -163,22 +163,59 @@
         </div>
       </div>
       <div class="border-l border-white/10 text-center">
-        <div class="text-[9px] uppercase tracking-wider text-slate-400">Point of Sail</div>
+        <div id="hud-point-label" class="text-[9px] uppercase tracking-wider text-slate-400">Point of Sail</div>
         <div id="hud-point-of-sail" class="truncate px-0.5 font-mono text-[10px] font-semibold text-emerald-300">Beam Reach</div>
       </div>
       <div class="border-l border-white/10 text-center">
-        <div class="text-[9px] uppercase tracking-wider text-slate-400">Heel</div>
+        <div id="hud-heel-label" class="text-[9px] uppercase tracking-wider text-slate-400">Heel</div>
         <div id="hud-heel" class="font-mono text-xs font-semibold text-slate-200">0.0°</div>
       </div>
     </div>
 
+    <!-- Original single-player combat campaign HUD -->
+    <section class="pointer-events-auto rounded-2xl border border-amber-300/25 bg-slate-950/80 px-3.5 py-3 backdrop-blur-xl shadow-xl" aria-label="Voyage campaign">
+      <div class="mb-2 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="text-[9px] font-bold uppercase tracking-[0.18em] text-amber-300">Open Ocean • Raider Hunt</div>
+          <div id="game-objective" class="truncate text-xs font-semibold text-white">Clear the raiders • Wave 1</div>
+        </div>
+        <div class="flex shrink-0 items-center gap-3 font-mono text-[10px]">
+          <span class="text-amber-200">✦ <span id="game-gold">0</span></span>
+          <span class="text-sky-200">WAVE <span id="game-wave">1</span></span>
+          <span class="text-emerald-200">SUNK <span id="game-sunk">0</span></span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="w-10 shrink-0 text-[9px] font-bold uppercase tracking-wider text-rose-200">Hull</span>
+        <div class="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
+          <div id="game-health-bar" class="h-full w-full rounded-full bg-gradient-to-r from-emerald-500 to-lime-300 transition-[width] duration-300"></div>
+        </div>
+        <span id="game-health" class="w-14 text-right font-mono text-[10px] font-semibold text-white">100 / 100</span>
+      </div>
+      <div class="mt-2 flex flex-wrap items-center justify-between gap-1.5">
+        <span id="game-target" class="min-w-0 truncate text-[10px] text-slate-300">Scanning the horizon…</span>
+        <div class="flex shrink-0 gap-1.5">
+          <button type="button" id="game-fire-btn" class="rounded-lg border border-orange-300/40 bg-orange-500/20 px-2.5 py-1 text-[10px] font-bold text-orange-100 transition hover:bg-orange-500/35">Broadside [F]</button>
+          <button type="button" id="game-repair-btn" class="rounded-lg border border-emerald-300/30 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold text-emerald-100 transition hover:bg-emerald-500/30">Repair [R] · 25</button>
+          <button type="button" id="game-upgrade-btn" class="rounded-lg border border-sky-300/30 bg-sky-500/15 px-2.5 py-1 text-[10px] font-bold text-sky-100 transition hover:bg-sky-500/30">Cannon + [U] · 120</button>
+        </div>
+      </div>
+    </section>
+    <div role="group" aria-label="Vehicle garage" class="pointer-events-auto flex flex-wrap items-center gap-1 rounded-xl border border-cyan-300/25 bg-slate-950/80 p-1.5 backdrop-blur-xl">
+      <span class="px-2 text-[10px] font-bold uppercase tracking-wider text-cyan-200">Garage</span>
+      <button type="button" class="vehicle-btn rounded-lg bg-cyan-500/25 px-2.5 py-1 text-[11px] font-semibold text-cyan-100" data-vehicle="boat">Boat [1]</button>
+      <button type="button" class="vehicle-btn rounded-lg px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:bg-white/10" data-vehicle="car">Car [2]</button>
+      <button type="button" class="vehicle-btn rounded-lg px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:bg-white/10" data-vehicle="tank">Tank [3]</button>
+      <button type="button" class="vehicle-btn rounded-lg px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:bg-white/10" data-vehicle="plane">Plane [4]</button>
+    </div>
+
     <!-- Quick Realism Tier Switcher (Starts at Low for Chromebooks, cranks up to Ultra Photoreal!) -->
-    <div class="pointer-events-auto flex flex-wrap items-center gap-1 rounded-2xl border border-white/15 bg-slate-950/75 p-1.5 backdrop-blur-xl shadow-xl">
+    <div role="group" aria-label="Graphics preset" class="pointer-events-auto flex flex-wrap items-center gap-1 rounded-2xl border border-white/15 bg-slate-950/75 p-1.5 backdrop-blur-xl shadow-xl">
       <span class="px-2 text-[10px] font-bold uppercase tracking-wider text-amber-300">Realism</span>
-      <button data-quality="low" class="quality-btn rounded-xl bg-emerald-500/25 border border-emerald-400/50 px-2.5 py-1 text-xs font-semibold text-emerald-200 transition">Low (Chromebook)</button>
-      <button data-quality="medium" class="quality-btn rounded-xl border border-transparent px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-white/10 transition">Medium</button>
-      <button data-quality="high" class="quality-btn rounded-xl border border-transparent px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-white/10 transition">High</button>
-      <button data-quality="ultra" class="quality-btn rounded-xl border border-transparent px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-white/10 transition">Ultra Photoreal</button>
+      <button type="button" data-quality="low" aria-pressed="true" class="quality-btn rounded-xl bg-emerald-500/25 border border-emerald-400/50 px-2.5 py-1 text-xs font-semibold text-emerald-200 transition">Low (Chromebook)</button>
+      <button type="button" data-quality="medium" aria-pressed="false" class="quality-btn rounded-xl border border-transparent px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-white/10 transition">Medium</button>
+      <button type="button" data-quality="high" aria-pressed="false" class="quality-btn rounded-xl border border-transparent px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-white/10 transition">High</button>
+      <button type="button" data-quality="ultra" aria-pressed="false" class="quality-btn rounded-xl border border-transparent px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-white/10 transition">Ultra Photoreal</button>
     </div>
 
     <!-- Camera & Walk Deck Mode Quick-Switcher Bar -->
@@ -199,6 +236,15 @@
     </div>
   </div>
 
+  <div id="game-over-overlay" class="pointer-events-auto fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
+    <section class="w-full max-w-sm rounded-3xl border border-rose-300/30 bg-slate-950/95 p-7 text-center shadow-2xl">
+      <div class="text-[10px] font-bold uppercase tracking-[0.24em] text-rose-300">Voyage ended</div>
+      <h2 class="mt-2 text-3xl font-black text-white">Lost at Sea</h2>
+      <p id="game-over-summary" class="mt-2 text-sm text-slate-300">Your Caravel has been overwhelmed.</p>
+      <button id="game-restart-btn" type="button" class="mt-5 w-full rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-sky-500/20 transition hover:brightness-110">Set sail again</button>
+    </section>
+  </div>
+
   <!-- Bottom Camera Angle Presets & Controls Hint -->
   <div id="hud-bottom-left" class="fixed bottom-4 left-4 z-20 flex flex-wrap items-center gap-1 rounded-2xl border border-white/15 bg-slate-950/75 p-1.5 backdrop-blur-xl shadow-xl max-w-[calc(100vw-2rem)] transition-all duration-200">
     <span class="px-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400 hidden sm:inline">Angles</span>
@@ -208,7 +254,7 @@
     <button data-cam="bow" class="cam-btn rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10 transition">Bow</button>
     <button data-cam="stern" class="cam-btn rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10 transition">Stern</button>
     <button data-cam="top" class="cam-btn rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10 transition">Top</button>
-    <span id="bottom-control-hint" class="hidden md:inline-block border-l border-white/10 pl-2.5 pr-1.5 font-mono text-[10px] text-slate-400">WASD: Sail &amp; Steer • G: Walk Deck • H: Hide HUD</span>
+    <span id="bottom-control-hint" class="hidden md:inline-block border-l border-white/10 pl-2.5 pr-1.5 font-mono text-[10px] text-slate-400">W/S: Trim • A/D: Steer • F: Fire • R: Repair • G: Deck • H: HUD</span>
   </div>
 
   <!-- Collapsed HUD Toggle Button -->
@@ -249,19 +295,19 @@
       <section class="space-y-2.5 rounded-xl border border-indigo-400/30 bg-slate-900/70 p-3.5">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-300">Multiplayer Ocean Fleet</h2>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-300">Direct Peer Crew</h2>
             <span id="mp-online-count" class="rounded-md bg-indigo-500/20 border border-indigo-400/30 px-1.5 py-0.5 font-mono text-[10px] text-indigo-200">0 Online</span>
           </div>
-          <button id="mp-toggle-btn" class="rounded-lg border border-indigo-400/50 bg-indigo-500/25 hover:bg-indigo-500/35 px-2.5 py-1 text-[11px] font-semibold text-indigo-100 transition">
-            Join Ocean
+          <button id="mp-toggle-btn" disabled class="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-400 transition disabled:opacity-60">
+            Disconnect
           </button>
         </div>
 
         <!-- Full User ID Display & Copy -->
         <div class="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-slate-950/75 px-2.5 py-1.5">
           <div class="min-w-0 flex-1">
-            <div class="text-[9px] uppercase tracking-wider text-slate-400">Your Captain ID</div>
-            <div id="mp-userid-display" class="truncate font-mono text-[10px] text-slate-200 select-all">Connecting...</div>
+            <div class="text-[9px] uppercase tracking-wider text-slate-400">Connection status / Peer ID</div>
+            <div id="mp-userid-display" class="truncate font-mono text-[10px] text-slate-200 select-all">Ready for peer connection</div>
           </div>
           <button id="mp-copy-id-btn" class="shrink-0 rounded bg-white/10 hover:bg-indigo-500/30 px-2 py-1 text-[10px] font-semibold text-indigo-200 transition">
             Copy ID
@@ -272,6 +318,18 @@
         <div class="flex items-center gap-2">
           <input id="mp-name-input" type="text" maxlength="22" placeholder="Captain Name..." class="flex-1 rounded-lg border border-white/15 bg-slate-950/90 px-2.5 py-1.5 text-xs text-slate-100 focus:border-indigo-400 focus:outline-none" />
           <input id="mp-color-input" type="color" value="#38bdf8" title="Fleet Pennant Color" class="h-8 w-10 cursor-pointer rounded-lg border border-white/15 bg-slate-950 p-0.5" />
+        </div>
+        <input id="mp-password-input" type="password" maxlength="128" placeholder="Optional shared room password" autocomplete="off" class="w-full rounded-lg border border-white/15 bg-slate-950/90 px-2.5 py-1.5 text-xs text-slate-100 focus:border-indigo-400 focus:outline-none" />
+        <p class="text-[10px] leading-relaxed text-slate-400">Host: make an invite and share it. Guest: paste the invite, make an answer, and send it back. The host pastes that answer to connect. Each guest needs a separate invite.</p>
+        <textarea id="mp-signal-input" rows="3" spellcheck="false" placeholder="Paste an invite (guest) or answer (host) here" class="w-full resize-y rounded-lg border border-white/15 bg-slate-950/90 px-2.5 py-1.5 font-mono text-[10px] text-slate-100 focus:border-indigo-400 focus:outline-none"></textarea>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="mp-create-offer-btn" type="button" class="rounded-lg border border-cyan-300/30 bg-cyan-500/15 px-2 py-1.5 text-[10px] font-semibold text-cyan-100 hover:bg-cyan-500/25">Create invite (host)</button>
+          <button id="mp-join-offer-btn" type="button" class="rounded-lg border border-indigo-300/30 bg-indigo-500/15 px-2 py-1.5 text-[10px] font-semibold text-indigo-100 hover:bg-indigo-500/25">Join invite (guest)</button>
+          <button id="mp-apply-answer-btn" type="button" class="col-span-2 rounded-lg border border-emerald-300/30 bg-emerald-500/15 px-2 py-1.5 text-[10px] font-semibold text-emerald-100 hover:bg-emerald-500/25">Apply guest answer (host)</button>
+        </div>
+        <div class="flex gap-1.5">
+          <textarea id="mp-signal-output" rows="3" readonly spellcheck="false" placeholder="Generated invite or answer code appears here" class="min-w-0 flex-1 resize-y rounded-lg border border-white/15 bg-slate-950/90 px-2.5 py-1.5 font-mono text-[10px] text-slate-100 focus:border-indigo-400 focus:outline-none"></textarea>
+          <button id="mp-copy-signal-btn" type="button" class="self-start rounded-lg bg-white/10 px-2 py-1.5 text-[10px] font-semibold text-indigo-100 hover:bg-indigo-500/30">Copy code</button>
         </div>
 
         <!-- Active Online Ships List -->
@@ -297,19 +355,19 @@
           <span id="quality-badge" class="rounded-md bg-emerald-500/20 border border-emerald-400/40 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-200">Low (Chromebook)</span>
         </div>
         <div class="grid grid-cols-2 gap-1.5">
-          <button data-quality="low" class="quality-btn rounded-xl bg-emerald-500/25 border border-emerald-400/50 px-2.5 py-2 text-left transition">
+          <button type="button" data-quality="low" aria-pressed="true" class="quality-btn rounded-xl bg-emerald-500/25 border border-emerald-400/50 px-2.5 py-2 text-left transition">
             <div class="text-xs font-bold text-emerald-200">Low (Chromebook)</div>
             <div class="text-[10px] text-slate-400">1x DPR • Fast Sky • 60 FPS</div>
           </button>
-          <button data-quality="medium" class="quality-btn rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-2.5 py-2 text-left transition">
+          <button type="button" data-quality="medium" aria-pressed="false" class="quality-btn rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-2.5 py-2 text-left transition">
             <div class="text-xs font-bold text-slate-200">Medium</div>
             <div class="text-[10px] text-slate-400">Shadows • 256px Refl</div>
           </button>
-          <button data-quality="high" class="quality-btn rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-2.5 py-2 text-left transition">
+          <button type="button" data-quality="high" aria-pressed="false" class="quality-btn rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-2.5 py-2 text-left transition">
             <div class="text-xs font-bold text-slate-200">High</div>
             <div class="text-[10px] text-slate-400">2K Shadows • 512px Refl</div>
           </button>
-          <button data-quality="ultra" class="quality-btn rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-2.5 py-2 text-left transition">
+          <button type="button" data-quality="ultra" aria-pressed="false" class="quality-btn rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-2.5 py-2 text-left transition">
             <div class="text-xs font-bold text-amber-200">Ultra Photoreal</div>
             <div class="text-[10px] text-slate-400">4K Shadows • Bloom • 18-Wave</div>
           </button>
@@ -598,152 +656,7 @@
     </div>
   </aside>
 
-  <!-- Firebase Multiplayer Module (Follows Strict Path, No-Index Query & Auth-First Rules) -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    const bridge = {
-      ready: false,
-      active: false,
-      userId: null,
-      peers: new Map(),
-      chatMessages: [],
-      unsubShips: null,
-      unsubChat: null,
-      db: null,
-      appId: typeof __app_id !== 'undefined' ? __app_id : 'maritime-sailing-studio',
-
-      async init() {
-        try {
-          if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-            window.dispatchEvent(new CustomEvent('mp-status', { detail: { ready: false, reason: 'Offline Mode' } }));
-            return;
-          }
-          const firebaseConfig = JSON.parse(__firebase_config);
-          const app = initializeApp(firebaseConfig);
-          const auth = getAuth(app);
-          this.db = getFirestore(app);
-
-          // RULE 3: Auth BEFORE any Firestore queries or writes
-          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            await signInWithCustomToken(auth, __initial_auth_token);
-          } else {
-            await signInAnonymously(auth);
-          }
-
-          const user = auth.currentUser;
-          if (!user) return;
-          this.userId = user.uid;
-          this.ready = true;
-          window.dispatchEvent(new CustomEvent('mp-status', { detail: { ready: true, userId: this.userId } }));
-        } catch (err) {
-          console.warn('Multiplayer auth initialization:', err);
-          window.dispatchEvent(new CustomEvent('mp-status', { detail: { ready: false, reason: 'Auth Unavailable' } }));
-        }
-      },
-
-      join() {
-        if (!this.ready || !this.userId || !this.db || this.active) return false;
-        this.active = true;
-
-        // RULE 1: Strict public path /artifacts/{appId}/public/data/{collectionName}
-        // RULE 2: Simple collection() queries without orderBy/where/limit
-        const shipsCol = collection(this.db, 'artifacts', this.appId, 'public', 'data', 'ships');
-        this.unsubShips = onSnapshot(
-          shipsCol,
-          (snapshot) => {
-            const now = Date.now();
-            const seen = new Set();
-            snapshot.forEach((docSnap) => {
-              const id = docSnap.id;
-              if (id === this.userId) return;
-              const data = docSnap.data();
-              // Filter out stale disconnected ships (> 45 seconds old) in JS memory
-              if (!data || (now - (data.updatedAt || 0)) > 45000) return;
-              seen.add(id);
-              this.peers.set(id, { id, ...data });
-            });
-            for (const existingId of this.peers.keys()) {
-              if (!seen.has(existingId)) this.peers.delete(existingId);
-            }
-            window.dispatchEvent(new CustomEvent('mp-peers-updated'));
-          },
-          (err) => {
-            console.warn('Fleet ships snapshot error:', err);
-          }
-        );
-
-        const chatCol = collection(this.db, 'artifacts', this.appId, 'public', 'data', 'fleet_chat');
-        this.unsubChat = onSnapshot(
-          chatCol,
-          (snapshot) => {
-            const msgs = [];
-            snapshot.forEach((docSnap) => {
-              const d = docSnap.data();
-              if (d && d.text) msgs.push({ id: docSnap.id, ...d });
-            });
-            msgs.sort((a, b) => (a.ts || 0) - (b.ts || 0));
-            this.chatMessages = msgs.slice(-30);
-            window.dispatchEvent(new CustomEvent('mp-chat-updated'));
-          },
-          (err) => {
-            console.warn('Fleet chat snapshot error:', err);
-          }
-        );
-
-        return true;
-      },
-
-      async leave() {
-        this.active = false;
-        if (this.unsubShips) { this.unsubShips(); this.unsubShips = null; }
-        if (this.unsubChat) { this.unsubChat(); this.unsubChat = null; }
-        this.peers.clear();
-        window.dispatchEvent(new CustomEvent('mp-peers-updated'));
-        if (this.ready && this.userId && this.db) {
-          try {
-            const myDoc = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'ships', this.userId);
-            await deleteDoc(myDoc);
-          } catch (e) { /* ignore cleanup error */ }
-        }
-      },
-
-      async broadcastShipState(payload) {
-        if (!this.active || !this.ready || !this.userId || !this.db) return;
-        try {
-          const myDoc = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'ships', this.userId);
-          await setDoc(myDoc, {
-            ...payload,
-            userId: this.userId,
-            updatedAt: Date.now(),
-          });
-        } catch (err) {
-          console.warn('Ship broadcast error:', err);
-        }
-      },
-
-      async sendChatMessage(captainName, color, text) {
-        if (!this.active || !this.ready || !this.userId || !this.db || !text.trim()) return;
-        try {
-          const chatCol = collection(this.db, 'artifacts', this.appId, 'public', 'data', 'fleet_chat');
-          await addDoc(chatCol, {
-            userId: this.userId,
-            name: captainName,
-            color,
-            text: text.trim().slice(0, 140),
-            ts: Date.now(),
-          });
-        } catch (err) {
-          console.warn('Chat send error:', err);
-        }
-      }
-    };
-
-    window.MultiplayerBridge = bridge;
-    bridge.init();
-  </script>
+  <script src="./room-client.js"></script>
 
   <script>
     // =========================================================================
@@ -900,6 +813,26 @@
     };
 
     const keysPressed = {};
+    const gameState = {
+      vehicleType: 'boat',
+      health: 100,
+      maxHealth: 100,
+      gold: 0,
+      wave: 1,
+      sunk: 0,
+      cannonLevel: 0,
+      enemies: [],
+      cannonballs: [],
+      salvage: [],
+      islands: [],
+      nextWaveTimer: 0,
+      fireCooldown: 0,
+      reefWarning: 0,
+      targetId: null,
+      over: false,
+      nextEnemyId: 1,
+      hudTimer: 0,
+    };
 
     const dom = {
       canvas: document.getElementById('viewport-canvas'),
@@ -924,6 +857,19 @@
       hudExpandBtn: document.getElementById('hud-expand-btn'),
       fpvHint: document.getElementById('fpv-hint'),
       bottomControlHint: document.getElementById('bottom-control-hint'),
+      gameObjective: document.getElementById('game-objective'),
+      gameGold: document.getElementById('game-gold'),
+      gameWave: document.getElementById('game-wave'),
+      gameSunk: document.getElementById('game-sunk'),
+      gameHealthBar: document.getElementById('game-health-bar'),
+      gameHealth: document.getElementById('game-health'),
+      gameTarget: document.getElementById('game-target'),
+      gameFireBtn: document.getElementById('game-fire-btn'),
+      gameRepairBtn: document.getElementById('game-repair-btn'),
+      gameUpgradeBtn: document.getElementById('game-upgrade-btn'),
+      gameOverOverlay: document.getElementById('game-over-overlay'),
+      gameOverSummary: document.getElementById('game-over-summary'),
+      gameRestartBtn: document.getElementById('game-restart-btn'),
 
       // Quality & Multiplayer
       qualityBadge: document.getElementById('quality-badge'),
@@ -934,6 +880,13 @@
       mpCopyIdBtn: document.getElementById('mp-copy-id-btn'),
       mpNameInput: document.getElementById('mp-name-input'),
       mpColorInput: document.getElementById('mp-color-input'),
+      mpPasswordInput: document.getElementById('mp-password-input'),
+      mpSignalInput: document.getElementById('mp-signal-input'),
+      mpSignalOutput: document.getElementById('mp-signal-output'),
+      mpCreateOfferBtn: document.getElementById('mp-create-offer-btn'),
+      mpJoinOfferBtn: document.getElementById('mp-join-offer-btn'),
+      mpApplyAnswerBtn: document.getElementById('mp-apply-answer-btn'),
+      mpCopySignalBtn: document.getElementById('mp-copy-signal-btn'),
       mpRosterBox: document.getElementById('mp-roster-box'),
       mpRosterList: document.getElementById('mp-roster-list'),
       mpChatBox: document.getElementById('mp-chat-box'),
@@ -947,7 +900,9 @@
       hudWindArrow: document.getElementById('hud-wind-arrow'),
       hudWind: document.getElementById('hud-wind'),
       hudPointOfSail: document.getElementById('hud-point-of-sail'),
+      hudPointLabel: document.getElementById('hud-point-label'),
       hudHeel: document.getElementById('hud-heel'),
+      hudHeelLabel: document.getElementById('hud-heel-label'),
 
       bboxX: document.getElementById('bbox-x'),
       bboxY: document.getElementById('bbox-y'),
@@ -1663,6 +1618,7 @@
     let skyReflRT = null;
     let skyReflCam = null;
     let skyReflFace = 0;
+    let skyReflectionTick = 0;
     function allocSkyReflCube(size) {
       if (skyReflRT) skyReflRT.dispose();
       skyReflRT = new THREE.WebGLCubeRenderTarget(size, {
@@ -1684,6 +1640,9 @@
       for (let f = 0; f < 6; f++) renderSkyReflFace(f);
     }
     function updateSkyReflectionCube() {
+      const interval = state.qualityTier === 'low' ? 6 : state.qualityTier === 'medium' ? 3 : 1;
+      skyReflectionTick++;
+      if (skyReflectionTick % interval !== 0) return;
       renderSkyReflFace(skyReflFace);
       skyReflFace = (skyReflFace + 1) % 6;
       oceanUniforms.uUseSkyCube.value = state.lightningFlash > 0.01 ? 0.0 : 1.0;
@@ -2985,6 +2944,7 @@
       dom.qualityBadge.textContent = cfg.label;
       document.querySelectorAll('.quality-btn').forEach((btn) => {
         const active = btn.dataset.quality === tierKey;
+        btn.setAttribute('aria-pressed', String(active));
         if (btn.classList.contains('text-left')) {
           btn.className = active
             ? 'quality-btn rounded-xl bg-emerald-500/25 border border-emerald-400/50 px-2.5 py-2 text-left transition'
@@ -3311,12 +3271,21 @@
     vesselRoot.add(captainAvatar);
 
     let activeModel = null;
+    const activeModelDimensions = new THREE.Vector3();
     let mixer = null;
     let clips = [];
     let actions = [];
     let activeBlobUrl = null;
+    let shipLoadGeneration = 0;
     let rudderObject = null;
     let pennantMaterialRef = null;
+
+    function updateModelDimensionReadouts() {
+      const scale = state.baseNormalizedScale * state.modelScaleMultiplier;
+      dom.bboxX.textContent = `${(activeModelDimensions.x * scale).toFixed(2)} m`;
+      dom.bboxY.textContent = `${(activeModelDimensions.y * scale).toFixed(2)} m`;
+      dom.bboxZ.textContent = `${(activeModelDimensions.z * scale).toFixed(2)} m`;
+    }
 
     function createDefaultTallShip(pennantHex = 0xd9383a) {
       const ship = new THREE.Group();
@@ -3889,9 +3858,7 @@
       box.getSize(size);
       box.getCenter(center);
 
-      dom.bboxX.textContent = `${size.x.toFixed(2)} m`;
-      dom.bboxY.textContent = `${size.y.toFixed(2)} m`;
-      dom.bboxZ.textContent = `${size.z.toFixed(2)} m`;
+      activeModelDimensions.copy(size);
 
       // Smart Hull-Body Waterline Placement (never floats tall-masted models in the air!)
       const smartWaterlineY = isDemo ? 0.0 : computeSmartInitialDraftY(activeModel);
@@ -3901,6 +3868,7 @@
       const maxDim = Math.max(size.x, size.y, size.z, 0.001);
       state.baseNormalizedScale = 15.5 / Math.max(maxHoriz, maxDim * 0.65);
       modelPivot.scale.setScalar(state.baseNormalizedScale * state.modelScaleMultiplier);
+      updateModelDimensionReadouts();
 
       modelPivot.add(activeModel);
       applyBowAxisAlignment();
@@ -4010,6 +3978,7 @@
         showToast('Please select a valid .glb or .gltf file.');
         return;
       }
+      const requestId = ++shipLoadGeneration;
       if (activeBlobUrl) URL.revokeObjectURL(activeBlobUrl);
       activeBlobUrl = URL.createObjectURL(file);
       dom.modelSubtitle.textContent = `Loading ${file.name}...`;
@@ -4017,6 +3986,10 @@
       gltfLoader.load(
         activeBlobUrl,
         (gltf) => {
+          if (requestId !== shipLoadGeneration) {
+            disposeObject(gltf.scene);
+            return;
+          }
           mountShipModel(gltf.scene, gltf.animations, file.name, false);
           showToast(`Loaded "${file.name}" • Auto-fitted to waterline & wake.`);
         },
@@ -4024,6 +3997,38 @@
         (err) => {
           console.error(err);
           showToast(`Failed to parse "${file.name}".`);
+        }
+      );
+    }
+
+    function loadBundledCaravel() {
+      if (!gltfLoader) {
+        showToast('GLTFLoader addon is unavailable; sailing with the built-in frigate.');
+        return;
+      }
+
+      const requestId = ++shipLoadGeneration;
+      dom.modelSubtitle.textContent = 'Caravel • Loading local vessel...';
+      gltfLoader.load(
+        new URL('./caravel_ship.glb', document.baseURI).href,
+        (gltf) => {
+          if (requestId !== shipLoadGeneration) {
+            disposeObject(gltf.scene);
+            return;
+          }
+          mountShipModel(gltf.scene, gltf.animations, 'Caravel • Open Ocean', false);
+          showToast('Your Caravel is ready. Fair winds, Captain.');
+        },
+        (progress) => {
+          if (requestId === shipLoadGeneration && progress.lengthComputable) {
+            dom.modelSubtitle.textContent = `Caravel • Loading ${Math.round(progress.loaded / progress.total * 100)}%`;
+          }
+        },
+        (error) => {
+          if (requestId !== shipLoadGeneration) return;
+          console.error('Unable to load the bundled Caravel model:', error);
+          dom.modelSubtitle.textContent = 'Three-Masted Frigate • Caravel unavailable';
+          showToast('Could not load caravel_ship.glb. Sailing with the built-in frigate instead.');
         }
       );
     }
@@ -4397,6 +4402,70 @@
       captainAvatar.rotation.y = state.walkYawOffset;
     }
 
+    function updateGroundVehicle(dt) {
+      const type = gameState.vehicleType;
+      const throttle = Number(!!(keysPressed['KeyW'] || keysPressed['ArrowUp']))
+        - Number(!!(keysPressed['KeyS'] || keysPressed['ArrowDown']));
+      const steering = Number(!!(keysPressed['KeyD'] || keysPressed['ArrowRight']))
+        - Number(!!(keysPressed['KeyA'] || keysPressed['ArrowLeft']));
+      const maxSpeed = type === 'plane' ? 120 : type === 'tank' ? 22 : 38;
+      const acceleration = type === 'plane' ? 48 : type === 'tank' ? 18 : 32;
+      state.shipSpeedKnots += throttle * acceleration * dt;
+      if (!throttle) state.shipSpeedKnots *= Math.max(0, 1 - dt * 1.15);
+      state.shipSpeedKnots = THREE.MathUtils.clamp(state.shipSpeedKnots, -maxSpeed * 0.3, maxSpeed);
+      const speedFactor = 0.25 + Math.min(Math.abs(state.shipSpeedKnots) / maxSpeed, 1) * 0.75;
+      state.shipHeadingRad += steering * (type === 'tank' ? 0.62 : 0.82) * speedFactor * dt
+        * (state.shipSpeedKnots < -0.5 ? -1 : 1);
+
+      const speedMetersPerSecond = state.shipSpeedKnots * 0.51444;
+      const nextX = state.shipX + Math.sin(state.shipHeadingRad) * speedMetersPerSecond * dt;
+      const nextZ = state.shipZ + Math.cos(state.shipHeadingRad) * speedMetersPerSecond * dt;
+      let blocked = type !== 'plane' && sampleLandHeight(nextX, nextZ) === null;
+      if (type !== 'plane' && !blocked) {
+        blocked = cityBuildingBounds.some((building) =>
+          Math.abs(nextX - building.x) < building.halfX + 1.8 &&
+          Math.abs(nextZ - building.z) < building.halfZ + 2.8
+        );
+      }
+      if (type === 'plane' || !blocked) {
+        state.shipX = nextX;
+        state.shipZ = nextZ;
+      } else {
+        state.shipSpeedKnots *= -0.12;
+      }
+
+      const ground = sampleLandHeight(state.shipX, state.shipZ) || 0;
+      const floor = ground + (type === 'plane' ? 8 : 1.1);
+      if (type === 'plane') {
+        const climb = Number(!!keysPressed['Space']) - Number(!!keysPressed['ShiftLeft']);
+        landVehicleRoot.position.y = THREE.MathUtils.clamp(
+          landVehicleRoot.position.y + climb * 22 * dt,
+          floor,
+          125
+        );
+      } else {
+        landVehicleRoot.position.y += (floor - landVehicleRoot.position.y) * Math.min(dt * 8, 1);
+      }
+      state.waterlineOffset = landVehicleRoot.position.y;
+      landVehicleRoot.position.x = state.shipX;
+      landVehicleRoot.position.z = state.shipZ;
+      landVehicleRoot.rotation.set(0, state.shipHeadingRad, 0);
+
+      oceanMesh.position.set(state.shipX, 0, state.shipZ);
+      skyDome.position.set(state.shipX, 0, state.shipZ);
+      oceanUniforms.uShipPos.value.set(state.shipX, state.shipZ, state.shipHeadingRad, state.shipSpeedKnots);
+      dom.hudSpeed.textContent = `${Math.round(Math.abs(state.shipSpeedKnots) * 1.852)} km/h`;
+      dom.hudHeading.textContent = `${Math.round(THREE.MathUtils.radToDeg(state.shipHeadingRad) + 360) % 360}°`;
+      dom.hudPointLabel.textContent = type === 'plane' ? 'Altitude' : 'Vehicle';
+      dom.hudPointOfSail.textContent = type === 'plane'
+        ? `${Math.max(0, Math.round(landVehicleRoot.position.y - ground))} m`
+        : type[0].toUpperCase() + type.slice(1);
+      dom.hudHeelLabel.textContent = 'Mode';
+      dom.hudHeel.textContent = type === 'plane' ? 'Airborne' : 'Land';
+      state.shipPitchRad = 0;
+      state.shipRollRad = 0;
+    }
+
     function computeSailingPolarEfficiency(relWindAngleRad) {
       const deg = THREE.MathUtils.radToDeg(Math.abs(relWindAngleRad));
       if (deg < 32) {
@@ -4415,6 +4484,10 @@
     }
 
     function updateSailingAndBuoyancy(dt) {
+      if (gameState.vehicleType !== 'boat') {
+        updateGroundVehicle(dt);
+        return;
+      }
       // Helm rudder controls: Q/E always steer; A/D and Left/Right steer when NOT walking on deck
       const steerLeft = keysPressed['KeyQ'] || (state.cameraMode !== 'walk' && (keysPressed['KeyA'] || keysPressed['ArrowLeft']));
       const steerRight = keysPressed['KeyE'] || (state.cameraMode !== 'walk' && (keysPressed['KeyD'] || keysPressed['ArrowRight']));
@@ -4467,6 +4540,22 @@
       const fwdZ = Math.cos(state.shipHeadingRad);
       state.shipX += fwdX * speedMetersPerSec * dt;
       state.shipZ += fwdZ * speedMetersPerSec * dt;
+      gameState.islands.forEach((island) => {
+        const dx = state.shipX - island.x;
+        const dz = state.shipZ - island.z;
+        const distance = Math.max(Math.hypot(dx, dz), 0.001);
+        const collisionRadius = island.radius + state.hullHalfWidth * 0.7;
+        if (distance < collisionRadius) {
+          state.shipX = island.x + dx / distance * collisionRadius;
+          state.shipZ = island.z + dz / distance * collisionRadius;
+          state.shipSpeedKnots *= 0.72;
+          gameState.reefWarning = Math.max(0, gameState.reefWarning - dt);
+          if (gameState.reefWarning <= 0) {
+            showToast('Shoal ahead! Steer clear of the island reef.');
+            gameState.reefWarning = 2.4;
+          }
+        }
+      });
 
       oceanMesh.position.set(state.shipX, 0, state.shipZ);
       skyDome.position.set(state.shipX, 0, state.shipZ);
@@ -4609,7 +4698,9 @@
       const headingDeg = ((Math.round(THREE.MathUtils.radToDeg(state.shipHeadingRad)) % 360) + 360) % 360;
       dom.hudSpeed.textContent = `${state.shipSpeedKnots.toFixed(1)} kn`;
       dom.hudHeading.textContent = `${String(headingDeg).padStart(3, '0')}°`;
+      dom.hudPointLabel.textContent = 'Point of Sail';
       dom.hudPointOfSail.textContent = state.autoSail ? polar.label : 'Anchored / Drift';
+      dom.hudHeelLabel.textContent = 'Heel';
       dom.hudHeel.textContent = `${Math.abs(THREE.MathUtils.radToDeg(state.shipHeelRad)).toFixed(1)}°`;
       }
     }
@@ -4624,6 +4715,9 @@
     let lastPointerY = 0;
 
     function setCameraMode(mode) {
+      if (gameState.vehicleType !== 'boat' && (mode === 'walk' || mode === 'fpv' || mode === 'bow')) {
+        mode = 'chase';
+      }
       state.cameraMode = mode;
       controls.enabled = mode === 'orbit';
       const showLookHint = mode === 'walk' || mode === 'fpv' || mode === 'chase';
@@ -4633,7 +4727,9 @@
         dom.bottomControlHint.textContent = 'WASD: Walk Deck • Space: Jump • Q/E: Steer • G: Exit Walk';
       } else {
         dom.fpvHint.textContent = 'Drag mouse to look around';
-        dom.bottomControlHint.textContent = 'WASD: Sail & Steer • G: Walk Deck • H: Hide HUD';
+        dom.bottomControlHint.textContent = gameState.vehicleType === 'boat'
+          ? 'W/S: Sail • A/D: Steer • F: Fire • 1-4: Vehicle • H: HUD'
+          : 'W/S: Drive • A/D: Steer • F: Fire • Space/Shift: Plane altitude • 1-4: Vehicle';
       }
 
       document.querySelectorAll('.cammode-btn').forEach((btn) => {
@@ -4729,6 +4825,34 @@
       const shipDeltaX = state.shipX - prevShipPos.x;
       const shipDeltaZ = state.shipZ - prevShipPos.z;
       prevShipPos.set(state.shipX, 0, state.shipZ);
+
+      if (gameState.vehicleType !== 'boat') {
+        const target = new THREE.Vector3(state.shipX, landVehicleRoot.position.y + 1.2, state.shipZ);
+        if (state.cameraMode === 'orbit') {
+          camera.position.x += shipDeltaX;
+          camera.position.z += shipDeltaZ;
+          controls.target.x += shipDeltaX;
+          controls.target.z += shipDeltaZ;
+          controls.target.y = target.y;
+          controls.update();
+        } else {
+          const distance = gameState.vehicleType === 'plane' ? 22 : 15;
+          const yaw = state.shipHeadingRad + state.chaseYawOffset;
+          const desired = new THREE.Vector3(
+            state.shipX - Math.sin(yaw) * distance,
+            landVehicleRoot.position.y + 4 + distance * 0.28,
+            state.shipZ - Math.cos(yaw) * distance
+          );
+          chaseCurrentPos.lerp(desired, Math.min(dt * 4.5, 1));
+          camera.position.copy(chaseCurrentPos);
+          camera.lookAt(
+            state.shipX + Math.sin(state.shipHeadingRad) * 2.5,
+            target.y,
+            state.shipZ + Math.cos(state.shipHeadingRad) * 2.5
+          );
+        }
+        return;
+      }
 
       if (state.cameraMode === 'orbit') {
         camera.position.x += shipDeltaX;
@@ -4844,25 +4968,30 @@
     }
 
     function spawnRemoteShipEntity(peerData) {
-      const colorHex = new THREE.Color(peerData.color || '#38bdf8').getHex();
-      const built = createDefaultTallShip(colorHex);
       const root = new THREE.Group();
-      root.add(built.scene);
+      const vehicle = peerData.vehicle || 'boat';
+      if (vehicle === 'boat') {
+        const colorHex = new THREE.Color(peerData.color || '#38bdf8').getHex();
+        const built = createDefaultTallShip(colorHex);
+        root.add(built.scene);
+      } else {
+        root.add(createVehicleModel(vehicle));
+      }
 
-      // Add floating captain nameplate above mainmast
       const label = createNameplateSprite(peerData.name, peerData.color);
-      label.position.set(0, 12.8, 0);
+      label.position.set(0, vehicle === 'boat' ? 12.8 : 4.5, 0);
       root.add(label);
 
-      // Add glowing sea-foam wake ring around remote ship
-      const wakeRing = new THREE.Mesh(
-        new THREE.RingGeometry(2.6, 4.4, 28),
-        new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
-      );
-      wakeRing.rotation.x = -Math.PI / 2;
-      wakeRing.scale.set(0.75, 2.3, 1);
-      wakeRing.position.y = 0.08;
-      root.add(wakeRing);
+      if (vehicle === 'boat') {
+        const wakeRing = new THREE.Mesh(
+          new THREE.RingGeometry(2.6, 4.4, 28),
+          new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+        );
+        wakeRing.rotation.x = -Math.PI / 2;
+        wakeRing.scale.set(0.75, 2.3, 1);
+        wakeRing.position.y = 0.08;
+        root.add(wakeRing);
+      }
 
       scene.add(root);
       return {
@@ -4896,14 +5025,24 @@
       // Add or smoothly interpolate active peers
       for (const [id, peerData] of peers.entries()) {
         let ent = remoteVesselMeshes.get(id);
+        if (ent && (ent.data.vehicle || 'boat') !== (peerData.vehicle || 'boat')) {
+          scene.remove(ent.root);
+          disposeObject(ent.root);
+          remoteVesselMeshes.delete(id);
+          ent = null;
+        }
         if (!ent) {
           ent = spawnRemoteShipEntity(peerData);
           ent.root.position.set(peerData.x || 0, peerData.y || 0, peerData.z || 0);
           remoteVesselMeshes.set(id, ent);
         }
         ent.data = peerData;
-        const waveY = sampleAsymmetricOceanHeightJS(peerData.x || 0, peerData.z || 0, state.elapsedTime, state.swellMultiplier);
-        ent.targetPos.set(peerData.x || 0, (peerData.waterline || 0) + waveY, peerData.z || 0);
+        const isBoat = !peerData.vehicle || peerData.vehicle === 'boat';
+        const waveY = isBoat
+          ? sampleAsymmetricOceanHeightJS(peerData.x || 0, peerData.z || 0, state.elapsedTime, state.swellMultiplier)
+          : 0;
+        const groundY = isBoat ? (peerData.waterline || 0) : (peerData.y || sampleLandHeight(peerData.x || 0, peerData.z || 0) || 0);
+        ent.targetPos.set(peerData.x || 0, groundY + waveY, peerData.z || 0);
         ent.targetRot.set(peerData.pitch || 0, peerData.heading || 0, peerData.roll || 0, 'YXZ');
 
         ent.root.position.lerp(ent.targetPos, Math.min(dt * 6.0, 1.0));
@@ -4917,43 +5056,59 @@
         ent.root.rotation.y += diff * Math.min(dt * 6.0, 1.0);
       }
 
-      // Broadcast local vessel telemetry every 180ms
-      if (state.elapsedTime - state.lastMpBroadcast > 0.18) {
+      if (state.elapsedTime - state.lastMpBroadcast > 0.1) {
         state.lastMpBroadcast = state.elapsedTime;
         window.MultiplayerBridge.broadcastShipState({
           name: state.captainName,
           color: state.captainColor,
           x: Number(state.shipX.toFixed(2)),
+          y: Number((gameState.vehicleType === 'boat' ? state.waterlineOffset + state.shipHeaveY : landVehicleRoot.position.y).toFixed(2)),
           z: Number(state.shipZ.toFixed(2)),
           waterline: Number(state.waterlineOffset.toFixed(2)),
           heading: Number(state.shipHeadingRad.toFixed(3)),
           pitch: Number(state.shipPitchRad.toFixed(3)),
           roll: Number(state.shipRollRad.toFixed(3)),
           speed: Number(state.shipSpeedKnots.toFixed(1)),
+          vehicle: gameState.vehicleType,
         });
       }
     }
 
     // Multiplayer UI Wiring
     window.addEventListener('mp-status', (e) => {
-      const { ready, userId, reason } = e.detail;
-      if (ready && userId) {
-        dom.mpUserIdDisplay.textContent = userId;
-      } else {
-        dom.mpUserIdDisplay.textContent = reason || 'Offline';
+      const { active, connecting, userId, reason } = e.detail;
+      dom.mpPasswordInput.disabled = Boolean(active || connecting);
+      dom.mpUserIdDisplay.textContent = userId || reason || 'Ready for peer connection';
+      dom.mpToggleBtn.textContent = 'Disconnect';
+      dom.mpToggleBtn.disabled = !active && !connecting;
+      dom.mpToggleBtn.className = active || connecting
+        ? 'rounded-lg border border-rose-400/50 bg-rose-500/20 hover:bg-rose-500/30 px-2.5 py-1 text-[11px] font-semibold text-rose-200 transition disabled:opacity-60'
+        : 'rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-400 transition disabled:opacity-60';
+      dom.mpRosterBox.classList.toggle('hidden', !active);
+      dom.mpChatBox.classList.toggle('hidden', !active);
+      dom.mpStatusPill.textContent = active ? `Crew (${window.MultiplayerBridge.peers.size + 1})` : 'Solo';
+      dom.mpStatusPill.className = active
+        ? 'shrink-0 rounded-md bg-indigo-500/25 px-1.5 py-0.5 text-[10px] font-mono text-indigo-200 border border-indigo-400/40'
+        : 'shrink-0 rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-400 border border-white/10';
+      if (!active && !connecting && reason && reason !== 'Ready for peer connection' && reason !== 'Disconnected from peers.') {
+        showToast(reason);
       }
     });
+    window.MultiplayerBridge._status('Ready for peer connection');
 
     window.addEventListener('mp-peers-updated', () => {
       const bridge = window.MultiplayerBridge;
       if (!bridge) return;
       const count = bridge.active ? bridge.peers.size + 1 : 0;
       dom.mpOnlineCount.textContent = `${count} Online`;
-      dom.mpStatusPill.textContent = bridge.active ? `Fleet (${count})` : 'Solo';
+      dom.mpStatusPill.textContent = bridge.active ? `Crew (${count})` : 'Solo';
 
       dom.mpRosterList.innerHTML = '';
       if (bridge.peers.size === 0) {
-        dom.mpRosterList.innerHTML = '<div class="text-[11px] text-slate-400 italic">No other captains visible yet. Share your Captain ID or wait for sailors to join!</div>';
+        const empty = document.createElement('div');
+        empty.className = 'text-[11px] text-slate-400 italic';
+        empty.textContent = 'No other crew members are connected yet.';
+        dom.mpRosterList.appendChild(empty);
         return;
       }
 
@@ -4961,19 +5116,25 @@
         const row = document.createElement('div');
         row.className = 'flex items-center justify-between gap-2 rounded bg-white/5 px-2 py-1';
         const dist = Math.round(Math.hypot((p.x || 0) - state.shipX, (p.z || 0) - state.shipZ));
-        row.innerHTML = `
-          <div class="min-w-0 flex-1">
-            <div class="truncate font-semibold text-slate-100">${(p.name || 'Captain').replace(/</g, '&lt;')}</div>
-            <div class="font-mono text-[9px] text-slate-400">${(p.speed || 0).toFixed(1)} kn • ${dist}m away</div>
-          </div>
-          <button class="sail-near-btn shrink-0 rounded bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/40 px-2 py-0.5 text-[10px] font-semibold text-sky-200">Sail Near</button>
-        `;
-        row.querySelector('.sail-near-btn').addEventListener('click', () => {
+        const info = document.createElement('div');
+        info.className = 'min-w-0 flex-1';
+        const name = document.createElement('div');
+        name.className = 'truncate font-semibold text-slate-100';
+        name.textContent = p.name || 'Captain';
+        const detail = document.createElement('div');
+        detail.className = 'font-mono text-[9px] text-slate-400';
+        detail.textContent = `${(p.speed || 0).toFixed(1)} ${p.vehicle || 'boat'} • ${dist}m away`;
+        info.append(name, detail);
+        const moveNear = document.createElement('button');
+        moveNear.className = 'sail-near-btn shrink-0 rounded bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/40 px-2 py-0.5 text-[10px] font-semibold text-sky-200';
+        moveNear.textContent = 'Move Near';
+        moveNear.addEventListener('click', () => {
           state.shipX = (p.x || 0) + 28;
           state.shipZ = (p.z || 0) + 12;
           state.shipHeadingRad = p.heading || 0;
-          showToast(`Sailed alongside ${p.name || 'Captain'}!`);
+          showToast(`Moved near ${p.name || 'Captain'}.`);
         });
+        row.append(info, moveNear);
         dom.mpRosterList.appendChild(row);
       }
     });
@@ -4984,45 +5145,91 @@
       dom.mpChatLog.innerHTML = '';
       bridge.chatMessages.forEach((m) => {
         const line = document.createElement('div');
-        line.innerHTML = `<span style="color:${m.color || '#38bdf8'}" class="font-bold">${(m.name || 'Capt').replace(/</g, '&lt;')}:</span> <span class="text-slate-200">${(m.text || '').replace(/</g, '&lt;')}</span>`;
+        const name = document.createElement('span');
+        name.className = 'font-bold';
+        name.style.color = /^#[0-9a-f]{6}$/i.test(m.color || '') ? m.color : '#38bdf8';
+        name.textContent = `${m.name || 'Captain'}: `;
+        const text = document.createElement('span');
+        text.className = 'text-slate-200';
+        text.textContent = m.text || '';
+        line.append(name, text);
         dom.mpChatLog.appendChild(line);
       });
       dom.mpChatLog.scrollTop = dom.mpChatLog.scrollHeight;
     });
 
-    dom.mpToggleBtn.addEventListener('click', async () => {
+    dom.mpToggleBtn.addEventListener('click', () => {
       const bridge = window.MultiplayerBridge;
-      if (!bridge || !bridge.ready) {
-        showToast('Multiplayer service is still initializing or offline.');
-        return;
-      }
-      if (!bridge.active) {
-        bridge.join();
-        dom.mpToggleBtn.textContent = 'Leave Ocean';
-        dom.mpToggleBtn.className = 'rounded-lg border border-rose-400/50 bg-rose-500/20 hover:bg-rose-500/30 px-2.5 py-1 text-[11px] font-semibold text-rose-200 transition';
-        dom.mpRosterBox.classList.remove('hidden');
-        dom.mpChatBox.classList.remove('hidden');
-        dom.mpStatusPill.className = 'shrink-0 rounded-md bg-indigo-500/25 px-1.5 py-0.5 text-[10px] font-mono text-indigo-200 border border-indigo-400/40';
-        dom.mpOnlineCount.textContent = '1 Online';
-        dom.mpStatusPill.textContent = 'Fleet (1)';
-        showToast('Connected to Multiplayer Ocean Fleet!');
-      } else {
-        await bridge.leave();
-        dom.mpToggleBtn.textContent = 'Join Ocean';
-        dom.mpToggleBtn.className = 'rounded-lg border border-indigo-400/50 bg-indigo-500/25 hover:bg-indigo-500/35 px-2.5 py-1 text-[11px] font-semibold text-indigo-100 transition';
-        dom.mpRosterBox.classList.add('hidden');
-        dom.mpChatBox.classList.add('hidden');
-        dom.mpOnlineCount.textContent = '0 Online';
-        dom.mpStatusPill.textContent = 'Solo';
-        dom.mpStatusPill.className = 'shrink-0 rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-400 border border-white/10';
-        showToast('Disconnected from Multiplayer Fleet.');
+      if (bridge && (bridge.active || bridge.connecting)) {
+        bridge.leave();
       }
     });
 
+    dom.mpCreateOfferBtn.addEventListener('click', async () => {
+      const bridge = window.MultiplayerBridge;
+      dom.mpCreateOfferBtn.disabled = true;
+      try {
+        dom.mpSignalOutput.value = await bridge.createInvite({
+          password: dom.mpPasswordInput.value,
+          name: state.captainName,
+          color: state.captainColor,
+        });
+        showToast('Invite code ready. Copy it and send it to one guest.');
+      } catch (error) {
+        showToast(error.message);
+      } finally {
+        dom.mpCreateOfferBtn.disabled = false;
+      }
+    });
+
+    dom.mpJoinOfferBtn.addEventListener('click', async () => {
+      const bridge = window.MultiplayerBridge;
+      dom.mpJoinOfferBtn.disabled = true;
+      try {
+        dom.mpSignalOutput.value = await bridge.createAnswer(dom.mpSignalInput.value, {
+          password: dom.mpPasswordInput.value,
+          name: state.captainName,
+          color: state.captainColor,
+        });
+        showToast('Answer code ready. Send it back to the host.');
+      } catch (error) {
+        showToast(error.message);
+      } finally {
+        dom.mpJoinOfferBtn.disabled = false;
+      }
+    });
+
+    dom.mpApplyAnswerBtn.addEventListener('click', async () => {
+      try {
+        await window.MultiplayerBridge.applyAnswer(dom.mpSignalInput.value);
+        showToast('Answer accepted. Waiting for the guest to connect…');
+      } catch (error) {
+        showToast(error.message);
+      }
+    });
+
+    dom.mpCopySignalBtn.addEventListener('click', () => {
+      if (!dom.mpSignalOutput.value) {
+        showToast('Create an invite or answer code first.');
+        return;
+      }
+      const tempInput = document.createElement('textarea');
+      tempInput.value = dom.mpSignalOutput.value;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast('Connection code copied.');
+    });
+
     dom.mpCopyIdBtn.addEventListener('click', () => {
-      const text = dom.mpUserIdDisplay.textContent;
+      const id = window.MultiplayerBridge.userId;
+      if (!id) {
+        showToast('Connect to a peer before copying your peer ID.');
+        return;
+      }
       const tempInput = document.createElement('input');
-      tempInput.value = text;
+      tempInput.value = id;
       document.body.appendChild(tempInput);
       tempInput.select();
       document.execCommand('copy');
@@ -5032,10 +5239,12 @@
 
     dom.mpNameInput.addEventListener('input', (e) => {
       state.captainName = e.target.value.trim() || 'Captain';
+      window.MultiplayerBridge.updateProfile(state.captainName, state.captainColor);
     });
     dom.mpColorInput.addEventListener('input', (e) => {
       state.captainColor = e.target.value;
       if (pennantMaterialRef) pennantMaterialRef.color.set(state.captainColor);
+      window.MultiplayerBridge.updateProfile(state.captainName, state.captainColor);
     });
 
     function sendFleetChat() {
@@ -5414,6 +5623,7 @@
       state.modelScaleMultiplier = parseFloat(e.target.value);
       dom.scaleReadout.textContent = `${state.modelScaleMultiplier.toFixed(2)}x`;
       modelPivot.scale.setScalar(state.baseNormalizedScale * state.modelScaleMultiplier);
+      updateModelDimensionReadouts();
       updateExactWaterlineHullMetrics();
     });
     dom.bobbingSlider.addEventListener('input', (e) => {
@@ -5478,12 +5688,794 @@
       dom.speedReadout.textContent = `${state.playbackSpeed.toFixed(2)}x`;
     });
 
-    // Keyboard Shortcuts: C = Cycle Camera, G = Walk Deck, V = Helm FPV, H = Hide/Show HUD
+    // =========================================================================
+    // 18. SALTWAKE CAMPAIGN: ORIGINAL ISLANDS, AI RAIDERS & NAVAL COMBAT
+    // =========================================================================
+    const gameBallGeometry = new THREE.SphereGeometry(0.28, 8, 6);
+    const gamePlayerBallMaterial = new THREE.MeshStandardMaterial({ color: 0x202126, roughness: 0.32, metalness: 0.72 });
+    const gameRaiderBallMaterial = new THREE.MeshStandardMaterial({ color: 0xff7948, emissive: 0x8c2108, emissiveIntensity: 0.9, roughness: 0.4 });
+    const gameHullMaterials = [0x62382f, 0x383c4c, 0x4a3e2d, 0x354858].map((color) =>
+      new THREE.MeshStandardMaterial({ color, roughness: 0.76, metalness: 0.06 })
+    );
+    const gameRaiderDeckMaterial = new THREE.MeshStandardMaterial({ color: 0x99724a, roughness: 0.83 });
+    const gameRaiderSailMaterial = new THREE.MeshStandardMaterial({ color: 0xc8c0ab, roughness: 0.92, side: THREE.DoubleSide });
+    const gameRaiderTrimMaterial = new THREE.MeshStandardMaterial({ color: 0x292f3a, roughness: 0.62, metalness: 0.28 });
+    const gameIslandGrassMaterial = new THREE.MeshLambertMaterial({ color: 0x3f7655 });
+    const gameIslandSandMaterial = new THREE.MeshLambertMaterial({ color: 0xc5a875 });
+    const gameIslandRockMaterial = new THREE.MeshLambertMaterial({ color: 0x655f53 });
+    const gamePalmMaterial = new THREE.MeshLambertMaterial({ color: 0x72583b });
+    const gamePalmLeafMaterial = new THREE.MeshLambertMaterial({ color: 0x3c7654, side: THREE.DoubleSide });
+    const gameSalvageMaterial = new THREE.MeshStandardMaterial({ color: 0xb77928, metalness: 0.32, roughness: 0.4, emissive: 0x4b2500, emissiveIntensity: 0.2 });
+    const gameScratchVector = new THREE.Vector3();
+    const landCenterX = 220;
+    const landRadius = 220;
+    const landVehicleRoot = new THREE.Group();
+    const cityBuildingBounds = [];
+    const landVehiclePaint = new THREE.MeshStandardMaterial({ color: 0x2d6d81, roughness: 0.55, metalness: 0.32 });
+    const landVehicleDark = new THREE.MeshStandardMaterial({ color: 0x202a32, roughness: 0.8, metalness: 0.18 });
+    const landVehicleGlass = new THREE.MeshStandardMaterial({ color: 0x8bc9dd, roughness: 0.24, metalness: 0.12 });
+    const landGroundMaterial = new THREE.MeshStandardMaterial({ color: 0x607a50, roughness: 1 });
+    const landRoadMaterial = new THREE.MeshStandardMaterial({ color: 0x373a3a, roughness: 0.95 });
+    let activeVehicleModel = null;
+    scene.add(landVehicleRoot);
+
+    function sampleLandHeight(x, z) {
+      const distance = Math.hypot(x - landCenterX, z);
+      if (distance > landRadius) return null;
+      return 2.2 + 17 * Math.pow(1 - distance / landRadius, 0.62);
+    }
+
+    function createMainlandAndCity() {
+      const terrainGeometry = new THREE.PlaneGeometry(landRadius * 2.16, landRadius * 2.16, 64, 64);
+      terrainGeometry.rotateX(-Math.PI / 2);
+      const positions = terrainGeometry.attributes.position;
+      for (let i = 0; i < positions.count; i++) {
+        const x = positions.getX(i) + landCenterX;
+        const z = positions.getZ(i);
+        positions.setY(i, sampleLandHeight(x, z) || -20);
+      }
+      terrainGeometry.computeVertexNormals();
+      const terrain = new THREE.Mesh(terrainGeometry, landGroundMaterial);
+      terrain.position.x = landCenterX;
+      terrain.receiveShadow = true;
+      scene.add(terrain);
+
+      const roadGeometry = new THREE.BoxGeometry(1, 0.12, 1);
+      const roadSegments = 24;
+      const roadAcross = new THREE.InstancedMesh(roadGeometry, landRoadMaterial, roadSegments);
+      const roadAlong = new THREE.InstancedMesh(roadGeometry, landRoadMaterial, roadSegments);
+      const matrix = new THREE.Matrix4();
+      const quaternion = new THREE.Quaternion();
+      const scale = new THREE.Vector3();
+      const position = new THREE.Vector3();
+      for (let i = 0; i < roadSegments; i++) {
+        const offset = (i - (roadSegments - 1) / 2) * 10;
+        const x = landCenterX + offset;
+        const z = offset;
+        const acrossHeight = sampleLandHeight(x, 0) || 0;
+        const alongHeight = sampleLandHeight(landCenterX, z) || 0;
+        scale.set(10.2, 1, 7);
+        position.set(x, acrossHeight + 0.08, 0);
+        matrix.compose(position, quaternion, scale);
+        roadAcross.setMatrixAt(i, matrix);
+        scale.set(7, 1, 10.2);
+        position.set(landCenterX, alongHeight + 0.08, z);
+        matrix.compose(position, quaternion, scale);
+        roadAlong.setMatrixAt(i, matrix);
+      }
+      roadAcross.instanceMatrix.needsUpdate = true;
+      roadAlong.instanceMatrix.needsUpdate = true;
+      roadAcross.castShadow = false;
+      roadAlong.castShadow = false;
+      scene.add(roadAcross, roadAlong);
+
+      const buildingSpots = [
+        [-34, -36], [-16, -36], [16, -36], [34, -36],
+        [-34, 36], [-16, 36], [16, 36], [34, 36],
+        [-38, -16], [-38, 16], [38, -16], [38, 16],
+      ];
+      const buildingColors = [0x9b8060, 0x777d82, 0xb69b77].map((color) =>
+        new THREE.MeshStandardMaterial({ color, roughness: 0.9 })
+      );
+      const buildingCounts = [0, 0, 0];
+      buildingSpots.forEach((spot, index) => {
+        buildingCounts[index % buildingColors.length]++;
+      });
+      const buildings = buildingColors.map((material, index) =>
+        new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), material, buildingCounts[index])
+      );
+      const placed = [0, 0, 0];
+      buildingSpots.forEach((spot, index) => {
+        const x = landCenterX + spot[0];
+        const z = spot[1];
+        const height = 8 + (index * 7 % 13);
+        const ground = sampleLandHeight(x, z) || 0;
+        cityBuildingBounds.push({ x, z, halfX: 6, halfZ: 7 });
+        const colorIndex = index % buildingColors.length;
+        scale.set(10, height, 12);
+        position.set(x, ground + height / 2 + 0.16, z);
+        matrix.compose(position, quaternion, scale);
+        buildings[colorIndex].setMatrixAt(placed[colorIndex]++, matrix);
+      });
+      buildings.forEach((building) => {
+        building.instanceMatrix.needsUpdate = true;
+        building.castShadow = true;
+        building.receiveShadow = true;
+        scene.add(building);
+      });
+
+      const harborHeight = sampleLandHeight(landCenterX, 0) || 0;
+      const garage = new THREE.Mesh(
+        new THREE.BoxGeometry(10, 5, 9),
+        new THREE.MeshStandardMaterial({ color: 0x35636c, roughness: 0.85 })
+      );
+      garage.position.set(landCenterX + 58, (sampleLandHeight(landCenterX + 58, 10) || harborHeight) + 2.5, 10);
+      garage.castShadow = true;
+      garage.receiveShadow = true;
+      scene.add(garage);
+    }
+
+    function createVehicleModel(type) {
+      const root = new THREE.Group();
+      const addPart = (geometry, material, x, y, z, rotation) => {
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(x, y, z);
+        if (rotation) mesh.rotation.set(rotation.x || 0, rotation.y || 0, rotation.z || 0);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        root.add(mesh);
+      };
+      if (type === 'car') {
+        addPart(new THREE.BoxGeometry(3.2, 0.85, 5.2), landVehiclePaint, 0, 1.15, 0);
+        addPart(new THREE.BoxGeometry(2.2, 1.15, 2.5), landVehicleGlass, 0, 2.05, -0.15);
+        [-1.55, 1.55].forEach((x) => [-1.65, 1.65].forEach((z) =>
+          addPart(new THREE.CylinderGeometry(0.58, 0.58, 0.38, 10), landVehicleDark, x, 0.7, z, { z: Math.PI / 2 })
+        ));
+        addPart(new THREE.BoxGeometry(2.9, 0.18, 0.16), landVehicleDark, 0, 1.0, 2.65);
+      } else if (type === 'tank') {
+        addPart(new THREE.BoxGeometry(4.5, 1.2, 5.4), landVehiclePaint, 0, 1.15, 0);
+        addPart(new THREE.BoxGeometry(5.2, 0.9, 5.7), landVehicleDark, 0, 0.68, 0);
+        addPart(new THREE.CylinderGeometry(1.45, 1.55, 0.8, 10), landVehiclePaint, 0, 2.12, -0.2);
+        addPart(new THREE.CylinderGeometry(0.24, 0.32, 3.2, 8), landVehicleDark, 0, 2.35, 1.8, { x: Math.PI / 2 });
+      } else if (type === 'plane') {
+        addPart(new THREE.CylinderGeometry(0.48, 0.62, 7.8, 10), landVehiclePaint, 0, 0.15, 0, { x: Math.PI / 2 });
+        addPart(new THREE.BoxGeometry(10.2, 0.22, 1.7), landVehiclePaint, 0, 0.12, 0.25);
+        addPart(new THREE.BoxGeometry(3.4, 0.16, 1.25), landVehiclePaint, 0, 0.28, -3.2);
+        addPart(new THREE.BoxGeometry(0.22, 1.2, 1.05), landVehiclePaint, 0, 0.72, -3.35);
+        addPart(new THREE.SphereGeometry(0.5, 10, 8), landVehicleGlass, 0, 0.52, 1.2);
+        addPart(new THREE.CylinderGeometry(0.08, 0.08, 2.8, 6), landVehicleDark, 0, 0.15, 4.9);
+      }
+      return root;
+    }
+
+    function setVehicleType(type) {
+      if (!['boat', 'car', 'tank', 'plane'].includes(type) || gameState.vehicleType === type) return;
+      const previous = gameState.vehicleType;
+      gameState.vehicleType = type;
+      state.shipSpeedKnots = 0;
+      if (type === 'boat') {
+        landVehicleRoot.visible = false;
+        vesselRoot.visible = true;
+        state.shipX = 0;
+        state.shipZ = 0;
+        state.shipHeadingRad = 0;
+        state.waterlineOffset = 0;
+      } else {
+        if (previous === 'boat') {
+          state.shipX = landCenterX;
+          state.shipZ = 0;
+          state.shipHeadingRad = 0;
+        }
+        vesselRoot.visible = false;
+        landVehicleRoot.clear();
+        activeVehicleModel = createVehicleModel(type);
+        landVehicleRoot.add(activeVehicleModel);
+        landVehicleRoot.visible = true;
+        const ground = sampleLandHeight(state.shipX, state.shipZ) || 0;
+        landVehicleRoot.position.set(state.shipX, ground + (type === 'plane' ? 8 : 1.1), state.shipZ);
+        state.waterlineOffset = landVehicleRoot.position.y;
+        setCameraMode('chase');
+      }
+      prevShipPos.set(state.shipX, 0, state.shipZ);
+      document.querySelectorAll('.vehicle-btn').forEach((button) => {
+        const selected = button.dataset.vehicle === type;
+        button.classList.toggle('bg-cyan-500/25', selected);
+        button.classList.toggle('text-cyan-100', selected);
+        button.classList.toggle('font-semibold', selected);
+        button.classList.toggle('text-slate-300', !selected);
+      });
+      showToast(`${type[0].toUpperCase()}${type.slice(1)} selected. W/S to move, A/D to steer, F to fire.`);
+    }
+
+    document.querySelectorAll('.vehicle-btn').forEach((button) => {
+      button.addEventListener('click', () => setVehicleType(button.dataset.vehicle));
+    });
+
+    function createGameIsland(x, z, radius, seed) {
+      const island = new THREE.Group();
+      const beach = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 1.16, 1.3, 20), gameIslandSandMaterial);
+      beach.position.y = -0.75;
+      island.add(beach);
+
+      const crown = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.74, 16, 10), gameIslandGrassMaterial);
+      crown.position.y = radius * 0.22 - 0.65;
+      crown.scale.set(1.0, 0.62, 0.86);
+      island.add(crown);
+
+      for (let i = 0; i < 3; i++) {
+        const angle = seed * 1.71 + i * Math.PI * 2 / 3;
+        const distance = radius * (0.25 + (i % 2) * 0.12);
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.25, 4.5, 6), gamePalmMaterial);
+        trunk.position.set(Math.cos(angle) * distance, 2.0, Math.sin(angle) * distance);
+        trunk.rotation.z = Math.cos(angle) * 0.12;
+        trunk.rotation.x = Math.sin(angle) * 0.12;
+        island.add(trunk);
+        for (let frond = 0; frond < 4; frond++) {
+          const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.55, 3.8, 5), gamePalmLeafMaterial);
+          const spread = angle + frond * Math.PI / 2;
+          leaf.position.set(
+            trunk.position.x + Math.cos(spread) * 1.35,
+            4.05,
+            trunk.position.z + Math.sin(spread) * 1.35
+          );
+          leaf.rotation.z = Math.sin(spread) * 0.95;
+          leaf.rotation.x = Math.cos(spread) * 0.95;
+          leaf.rotation.y = -spread;
+          island.add(leaf);
+        }
+      }
+
+      for (let i = 0; i < 3; i++) {
+        const angle = seed + i * 2.1;
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(radius * (0.12 + i * 0.012), 0), gameIslandRockMaterial);
+        rock.position.set(Math.cos(angle) * radius * 0.62, -0.8, Math.sin(angle) * radius * 0.62);
+        rock.scale.y = 0.72;
+        island.add(rock);
+      }
+
+      island.position.set(x, 0, z);
+      island.traverse((part) => {
+        if (part.isMesh) {
+          part.castShadow = true;
+          part.receiveShadow = true;
+        }
+      });
+      scene.add(island);
+      return island;
+    }
+
+    function createRaiderShip(seed, isBoss) {
+      const root = new THREE.Group();
+      const hullMaterial = gameHullMaterials[(seed - 1) % gameHullMaterials.length];
+      const hull = new THREE.BufferGeometry();
+      const positions = [];
+      const indices = [];
+      const stations = [
+        { z: -4.8, width: 0.3 },
+        { z: -3.4, width: 1.0 },
+        { z: -1.7, width: 1.35 },
+        { z: 0.7, width: 1.35 },
+        { z: 2.8, width: 1.05 },
+        { z: 4.8, width: 0.28 },
+      ];
+      stations.forEach((station) => {
+        positions.push(
+          -station.width, -0.35, station.z,
+          station.width, -0.35, station.z,
+          station.width * 0.9, 0.6, station.z,
+          -station.width * 0.9, 0.6, station.z
+        );
+      });
+      for (let station = 0; station < stations.length - 1; station++) {
+        for (let edge = 0; edge < 4; edge++) {
+          const a = station * 4 + edge;
+          const b = station * 4 + (edge + 1) % 4;
+          const c = (station + 1) * 4 + (edge + 1) % 4;
+          const d = (station + 1) * 4 + edge;
+          indices.push(a, b, d, b, c, d);
+        }
+      }
+      hull.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      hull.setIndex(indices);
+      hull.computeVertexNormals();
+      const hullMesh = new THREE.Mesh(hull, hullMaterial);
+      hullMesh.castShadow = true;
+      root.add(hullMesh);
+
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.16, 7.7), gameRaiderDeckMaterial);
+      deck.position.y = 0.54;
+      deck.castShadow = true;
+      root.add(deck);
+
+      const mastPositions = [-1.25, 1.0];
+      mastPositions.forEach((mastZ, mastIndex) => {
+        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 7.2, 7), gameRaiderTrimMaterial);
+        mast.position.set(0, 4.1, mastZ);
+        mast.castShadow = true;
+        root.add(mast);
+
+        const sail = new THREE.BufferGeometry();
+        const width = mastIndex === 0 ? 1.25 : 1.05;
+        sail.setAttribute('position', new THREE.Float32BufferAttribute([
+          -width, 1.15, mastZ, width, 1.15, mastZ, width * 0.68, 5.7, mastZ,
+          -width, 1.15, mastZ, width * 0.68, 5.7, mastZ, -width * 0.68, 5.7, mastZ,
+        ], 3));
+        sail.computeVertexNormals();
+        const sailMesh = new THREE.Mesh(sail, gameRaiderSailMaterial);
+        sailMesh.castShadow = true;
+        root.add(sailMesh);
+      });
+
+      const stern = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.85, 1.35), gameRaiderTrimMaterial);
+      stern.position.set(0, 1.02, -3.35);
+      root.add(stern);
+
+      const scale = isBoss ? 1.35 : 1;
+      root.scale.setScalar(scale);
+      return {
+        root,
+        name: isBoss ? 'Ironwake Captain' : ['Gullbreaker', 'Blackfin Raider', 'Rustwater Corsair', 'Dreadtide Scout'][(seed - 1) % 4],
+        health: isBoss ? 190 + gameState.wave * 18 : 70 + gameState.wave * 10,
+        maxHealth: isBoss ? 190 + gameState.wave * 18 : 70 + gameState.wave * 10,
+        speed: isBoss ? 7.5 : 8.0 + (seed % 3) * 0.4,
+        fireTimer: 2.3 + (seed % 4) * 0.65,
+        heading: 0,
+        seed,
+        isBoss,
+        sinking: false,
+        sinkTimer: 0,
+        label: null,
+      };
+    }
+
+    function spawnSalvage(x, z, amount) {
+      const root = new THREE.Group();
+      const crate = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.9, 1.0), gameSalvageMaterial);
+      crate.position.y = 0.65;
+      crate.castShadow = true;
+      root.add(crate);
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.18, 1.05), gameRaiderDeckMaterial);
+      lid.position.y = 1.18;
+      root.add(lid);
+      root.position.set(x, 0, z);
+      scene.add(root);
+      gameState.salvage.push({ root, amount, phase: Math.random() * Math.PI * 2 });
+    }
+
+    function disposeGameEntity(root) {
+      root.traverse((part) => {
+        if (part.geometry) part.geometry.dispose();
+        if (part.isSprite && part.material) {
+          if (part.material.map) part.material.map.dispose();
+          part.material.dispose();
+        }
+      });
+    }
+
+    function spawnRaiderWave() {
+      const count = Math.min(2 + Math.floor(gameState.wave * 0.65), 7);
+      const bossWave = gameState.wave % 5 === 0;
+      const total = count + (bossWave ? 1 : 0);
+      for (let i = 0; i < total; i++) {
+        const id = gameState.nextEnemyId++;
+        const angle = (Math.PI * 2 * i / total) + Math.random() * 0.45;
+        const distance = 82 + Math.random() * 45;
+        const isBoss = bossWave && i === total - 1;
+        const enemy = createRaiderShip(id, isBoss);
+        enemy.root.position.set(
+          state.shipX + Math.sin(angle) * distance,
+          0,
+          state.shipZ + Math.cos(angle) * distance
+        );
+        gameState.islands.forEach((island) => {
+          const dx = enemy.root.position.x - island.x;
+          const dz = enemy.root.position.z - island.z;
+          const islandDistance = Math.max(Math.hypot(dx, dz), 0.001);
+          const clearDistance = island.radius + 16;
+          if (islandDistance < clearDistance) {
+            enemy.root.position.x = island.x + dx / islandDistance * clearDistance;
+            enemy.root.position.z = island.z + dz / islandDistance * clearDistance;
+          }
+        });
+        enemy.heading = Math.atan2(state.shipX - enemy.root.position.x, state.shipZ - enemy.root.position.z);
+        enemy.root.rotation.y = enemy.heading;
+        enemy.label = createNameplateSprite(isBoss ? 'IRONWAKE CAPTAIN' : enemy.name.toUpperCase(), isBoss ? '#fb7185' : '#fbbf24');
+        enemy.label.scale.set(isBoss ? 8.5 : 6.5, 1.45, 1);
+        enemy.label.position.set(0, isBoss ? 9.8 : 7.8, 0);
+        enemy.root.add(enemy.label);
+        scene.add(enemy.root);
+        gameState.enemies.push(enemy);
+      }
+      gameState.nextWaveTimer = -1;
+      gameState.targetId = null;
+      gameState.hudTimer = 0;
+      updateGameHud(true);
+      showToast(bossWave ? `Wave ${gameState.wave}: the Ironwake Captain has arrived!` : `Wave ${gameState.wave}: raiders on the horizon!`);
+    }
+
+    function spawnGameCannonball(origin, direction, speed, owner, damage, spread) {
+      const mesh = new THREE.Mesh(gameBallGeometry, owner === 'player' ? gamePlayerBallMaterial : gameRaiderBallMaterial);
+      mesh.position.copy(origin);
+      mesh.castShadow = false;
+      scene.add(mesh);
+
+      const angle = (Math.random() - 0.5) * spread;
+      const velocity = direction.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), angle).normalize().multiplyScalar(speed);
+      velocity.y += owner === 'player' ? 6.8 + Math.random() * 0.8 : 7.2 + Math.random() * 0.8;
+      gameState.cannonballs.push({ mesh, velocity, owner, damage, life: 4.4 });
+    }
+
+    function firePlayerBroadside() {
+      if (gameState.over || gameState.fireCooldown > 0) return;
+      const rightX = Math.cos(state.shipHeadingRad);
+      const rightZ = -Math.sin(state.shipHeadingRad);
+      let target = null;
+      let targetDistance = gameState.vehicleType === 'boat' ? 112 : 240;
+      for (const enemy of gameState.enemies) {
+        if (enemy.sinking) continue;
+        const dx = enemy.root.position.x - state.shipX;
+        const dz = enemy.root.position.z - state.shipZ;
+        const distance = Math.hypot(dx, dz);
+        if (distance < targetDistance) {
+          target = enemy;
+          targetDistance = distance;
+        }
+      }
+
+      if (gameState.vehicleType !== 'boat') {
+        const origin = new THREE.Vector3(state.shipX, landVehicleRoot.position.y + 2.4, state.shipZ);
+        const aim = target
+          ? gameScratchVector.set(target.root.position.x - origin.x, 0, target.root.position.z - origin.z).normalize()
+          : new THREE.Vector3(Math.sin(state.shipHeadingRad), 0, Math.cos(state.shipHeadingRad));
+        const shots = gameState.vehicleType === 'tank' ? 3 : 1;
+        const damage = 30 + gameState.cannonLevel * 11;
+        for (let i = 0; i < shots; i++) {
+          const spread = shots === 1 ? 0 : (i - 1) * 0.045;
+          const direction = aim.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), spread);
+          spawnGameCannonball(origin, direction, gameState.vehicleType === 'plane' ? 72 : 54, 'player', damage, 0.018);
+        }
+        gameState.fireCooldown = 0.65;
+        showToast(target ? `${gameState.vehicleType} cannons fired at ${target.name}.` : `${gameState.vehicleType} weapon fired.`);
+        return;
+      }
+
+      const side = target
+        ? Math.sign((target.root.position.x - state.shipX) * rightX + (target.root.position.z - state.shipZ) * rightZ) || 1
+        : 1;
+      const localSideX = side * Math.max(state.hullHalfWidth * 0.78, 2.0);
+      const origin = new THREE.Vector3(
+        state.shipX + Math.cos(state.shipHeadingRad) * localSideX,
+        state.waterlineOffset + state.shipHeaveY + 2.6,
+        state.shipZ - Math.sin(state.shipHeadingRad) * localSideX
+      );
+      const aim = target
+        ? gameScratchVector.set(target.root.position.x - origin.x, 0, target.root.position.z - origin.z).normalize()
+        : new THREE.Vector3(rightX * side, 0, rightZ * side);
+      const broadsideCount = 3 + Math.min(gameState.cannonLevel, 2);
+      const damage = 26 + gameState.cannonLevel * 11;
+      for (let i = 0; i < broadsideCount; i++) {
+        const lane = i - (broadsideCount - 1) / 2;
+        const offset = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), aim).normalize().multiplyScalar(lane * 0.68);
+        spawnGameCannonball(origin.clone().add(offset), aim.clone(), 42, 'player', damage, 0.045);
+      }
+      gameState.fireCooldown = 1.25;
+      showToast(target ? `Broadside away — ${target.name} in range!` : 'Broadside away — no raider in range.');
+    }
+
+    function repairPlayerHull() {
+      if (gameState.over) return;
+      if (gameState.health >= gameState.maxHealth - 0.1) {
+        showToast('Your hull is already in good shape.');
+        return;
+      }
+      if (gameState.gold < 25) {
+        showToast('Repair costs 25 gold. Recover salvage from raiders.');
+        return;
+      }
+      gameState.gold -= 25;
+      gameState.health = Math.min(gameState.maxHealth, gameState.health + 42);
+      updateGameHud(true);
+      showToast('Hull patched at sea. +42 hull.');
+    }
+
+    function upgradePlayerCannons() {
+      if (gameState.over) return;
+      const cost = 120 + gameState.cannonLevel * 100;
+      if (gameState.gold < cost) {
+        showToast(`Improved cannons cost ${cost} gold. Sink raiders to earn salvage.`);
+        return;
+      }
+      gameState.gold -= cost;
+      gameState.cannonLevel++;
+      updateGameHud(true);
+      showToast(`Broadside upgraded to level ${gameState.cannonLevel + 1}.`);
+    }
+
+    function damagePlayerHull(amount) {
+      if (gameState.over) return;
+      gameState.health = Math.max(0, gameState.health - amount);
+      updateGameHud(true);
+      if (gameState.health <= 0) {
+        gameState.over = true;
+        dom.gameOverSummary.textContent = `You sank ${gameState.sunk} raiders and collected ${gameState.gold} gold.`;
+        dom.gameOverOverlay.classList.remove('hidden');
+        dom.gameOverOverlay.classList.add('flex');
+        showToast('Your Caravel has been overwhelmed.');
+      }
+    }
+
+    function sinkRaider(enemy) {
+      if (enemy.sinking) return;
+      enemy.sinking = true;
+      enemy.sinkTimer = 0;
+      gameState.sunk++;
+      const reward = enemy.isBoss ? 115 + gameState.wave * 8 : 38 + gameState.wave * 4;
+      spawnSalvage(enemy.root.position.x, enemy.root.position.z, reward);
+      showToast(`${enemy.name} is sinking — recover ${reward} gold in salvage.`);
+      updateGameHud(true);
+    }
+
+    function updateGameHud(force) {
+      if (!force && gameState.hudTimer < 0.3) return;
+      gameState.hudTimer = 0;
+      const alive = gameState.enemies.filter((enemy) => !enemy.sinking);
+      const healthPercent = Math.max(0, gameState.health / gameState.maxHealth * 100);
+      dom.gameGold.textContent = String(gameState.gold);
+      dom.gameWave.textContent = String(gameState.wave);
+      dom.gameSunk.textContent = String(gameState.sunk);
+      dom.gameHealth.textContent = `${Math.ceil(gameState.health)} / ${gameState.maxHealth}`;
+      dom.gameHealthBar.style.width = `${healthPercent}%`;
+      dom.gameHealthBar.className = `h-full rounded-full transition-[width] duration-300 ${healthPercent < 30 ? 'bg-gradient-to-r from-rose-700 to-red-400' : healthPercent < 60 ? 'bg-gradient-to-r from-amber-600 to-yellow-300' : 'bg-gradient-to-r from-emerald-500 to-lime-300'}`;
+      dom.gameObjective.textContent = gameState.nextWaveTimer > 0
+        ? `Waters clear • Next wave in ${Math.ceil(gameState.nextWaveTimer)}s`
+        : `Sink the raiders • Wave ${gameState.wave}${gameState.wave % 5 === 0 ? ' • Boss wave' : ''}`;
+
+      let nearest = null;
+      let nearestDistance = Infinity;
+      for (const enemy of alive) {
+        const distance = Math.hypot(enemy.root.position.x - state.shipX, enemy.root.position.z - state.shipZ);
+        if (distance < nearestDistance) {
+          nearest = enemy;
+          nearestDistance = distance;
+        }
+      }
+      if (nearest) {
+        gameState.targetId = nearest.seed;
+        dom.gameTarget.textContent = `${nearest.isBoss ? '⚠ ' : ''}TARGET ${nearest.name} • ${Math.round(nearestDistance)}m • ${Math.ceil(nearest.health)} HULL`;
+      } else if (gameState.nextWaveTimer < 0) {
+        dom.gameTarget.textContent = `${alive.length} raider${alive.length === 1 ? '' : 's'} remaining • F to fire`;
+      } else {
+        dom.gameTarget.textContent = 'Waters clear • collect floating salvage';
+      }
+
+      const repairCost = gameState.health < gameState.maxHealth ? 25 : 'Full';
+      dom.gameRepairBtn.textContent = repairCost === 'Full' ? 'Hull Full' : `Repair [R] · ${repairCost}`;
+      dom.gameRepairBtn.disabled = repairCost === 'Full' || gameState.gold < 25 || gameState.over;
+      dom.gameRepairBtn.classList.toggle('opacity-45', dom.gameRepairBtn.disabled);
+      const upgradeCost = 120 + gameState.cannonLevel * 100;
+      dom.gameUpgradeBtn.textContent = `Cannon Lv.${gameState.cannonLevel + 1} · ${upgradeCost}`;
+      dom.gameUpgradeBtn.disabled = gameState.gold < upgradeCost || gameState.over;
+      dom.gameUpgradeBtn.classList.toggle('opacity-45', dom.gameUpgradeBtn.disabled);
+      dom.gameFireBtn.disabled = gameState.over || gameState.fireCooldown > 0;
+      dom.gameFireBtn.classList.toggle('opacity-45', dom.gameFireBtn.disabled);
+    }
+
+    function restartVoyage() {
+      setVehicleType('boat');
+      gameState.enemies.forEach((enemy) => {
+        scene.remove(enemy.root);
+        disposeGameEntity(enemy.root);
+      });
+      gameState.cannonballs.forEach((ball) => scene.remove(ball.mesh));
+      gameState.salvage.forEach((crate) => {
+        scene.remove(crate.root);
+        disposeGameEntity(crate.root);
+      });
+      gameState.enemies.length = 0;
+      gameState.cannonballs.length = 0;
+      gameState.salvage.length = 0;
+      gameState.health = gameState.maxHealth;
+      gameState.gold = 0;
+      gameState.wave = 1;
+      gameState.sunk = 0;
+      gameState.cannonLevel = 0;
+      gameState.over = false;
+      gameState.nextWaveTimer = 0;
+      gameState.fireCooldown = 0;
+      state.shipX = 0;
+      state.shipZ = 0;
+      state.shipHeadingRad = 0;
+      state.shipSpeedKnots = 0;
+      dom.gameOverOverlay.classList.add('hidden');
+      dom.gameOverOverlay.classList.remove('flex');
+      if (state.cameraMode === 'orbit') {
+        camera.position.set(17, 7.5, 19);
+        controls.target.set(0, 0, 0);
+      }
+      spawnRaiderWave();
+      updateGameHud(true);
+      showToast('New voyage started. Good hunting, Captain.');
+    }
+
+    function updateGameCombat(dt) {
+      gameState.fireCooldown = Math.max(0, gameState.fireCooldown - dt);
+      gameState.hudTimer += dt;
+      const alive = gameState.enemies.filter((enemy) => !enemy.sinking);
+
+      for (let enemyIndex = gameState.enemies.length - 1; enemyIndex >= 0; enemyIndex--) {
+        const enemy = gameState.enemies[enemyIndex];
+        if (enemy.sinking) {
+          enemy.sinkTimer += dt;
+          enemy.root.position.y -= dt * 1.6;
+          enemy.root.rotation.z += dt * 0.045;
+          if (enemy.sinkTimer > 2.6) {
+            scene.remove(enemy.root);
+            disposeGameEntity(enemy.root);
+            gameState.enemies.splice(enemyIndex, 1);
+          }
+          continue;
+        }
+
+        const dx = state.shipX - enemy.root.position.x;
+        const dz = state.shipZ - enemy.root.position.z;
+        const distance = Math.max(Math.hypot(dx, dz), 0.001);
+        const desiredHeading = Math.atan2(dx, dz);
+        let headingError = desiredHeading - enemy.heading;
+        while (headingError > Math.PI) headingError -= Math.PI * 2;
+        while (headingError < -Math.PI) headingError += Math.PI * 2;
+        if (distance > 34) {
+          enemy.heading += THREE.MathUtils.clamp(headingError, -dt * 0.3, dt * 0.3);
+          const velocity = enemy.speed * 0.51444 * 1.5;
+          enemy.root.position.x += Math.sin(enemy.heading) * velocity * dt;
+          enemy.root.position.z += Math.cos(enemy.heading) * velocity * dt;
+        } else {
+          enemy.heading += Math.sign(headingError || 1) * dt * 0.14;
+          enemy.root.position.x += Math.sin(enemy.heading) * enemy.speed * 0.28 * dt;
+          enemy.root.position.z += Math.cos(enemy.heading) * enemy.speed * 0.28 * dt;
+        }
+        enemy.root.position.y = sampleAsymmetricOceanHeightJS(enemy.root.position.x, enemy.root.position.z, state.elapsedTime, state.swellMultiplier);
+        enemy.root.rotation.y = enemy.heading;
+        enemy.root.rotation.x = Math.sin(state.elapsedTime * 0.8 + enemy.seed) * 0.025;
+        enemy.root.rotation.z = Math.sin(state.elapsedTime * 0.55 + enemy.seed * 2) * 0.035;
+
+        enemy.fireTimer -= dt;
+        if (distance < 78 && distance > 14 && enemy.fireTimer <= 0 && !gameState.over) {
+          const playerVelocity = new THREE.Vector3(
+            Math.sin(state.shipHeadingRad) * state.shipSpeedKnots * 0.51444 * 1.5,
+            0,
+            Math.cos(state.shipHeadingRad) * state.shipSpeedKnots * 0.51444 * 1.5
+          );
+          const leadSeconds = Math.min(distance / 30, 2.2);
+          const aimPoint = new THREE.Vector3(
+            state.shipX + playerVelocity.x * leadSeconds,
+            state.waterlineOffset + state.shipHeaveY + 1.8,
+            state.shipZ + playerVelocity.z * leadSeconds
+          );
+          const origin = new THREE.Vector3(enemy.root.position.x, enemy.root.position.y + 2.1, enemy.root.position.z);
+          const direction = aimPoint.sub(origin).normalize();
+          const spread = enemy.isBoss ? 0.12 : 0.18;
+          spawnGameCannonball(origin, direction, enemy.isBoss ? 34 : 29, 'raider', 8 + Math.min(gameState.wave, 12), spread);
+          enemy.fireTimer = (enemy.isBoss ? 2.25 : 3.2) + Math.random() * 1.6;
+        }
+      }
+
+      for (let i = gameState.cannonballs.length - 1; i >= 0; i--) {
+        const ball = gameState.cannonballs[i];
+        ball.life -= dt;
+        ball.velocity.y -= 5.8 * dt;
+        ball.mesh.position.addScaledVector(ball.velocity, dt);
+        if (ball.life <= 0 || ball.mesh.position.y < -2) {
+          scene.remove(ball.mesh);
+          gameState.cannonballs.splice(i, 1);
+          continue;
+        }
+
+        if (ball.owner === 'player') {
+          let hit = null;
+          for (const enemy of alive) {
+            if (enemy.sinking) continue;
+            const dx = enemy.root.position.x - ball.mesh.position.x;
+            const dz = enemy.root.position.z - ball.mesh.position.z;
+            if (Math.hypot(dx, dz) < (enemy.isBoss ? 5.7 : 4.6) && ball.mesh.position.y < enemy.root.position.y + 8.5) {
+              hit = enemy;
+              break;
+            }
+          }
+          if (hit) {
+            hit.health -= ball.damage;
+            if (hit.health <= 0) sinkRaider(hit);
+            else if (gameState.targetId === hit.seed) updateGameHud(true);
+            scene.remove(ball.mesh);
+            gameState.cannonballs.splice(i, 1);
+            continue;
+          }
+        } else {
+          const dx = state.shipX - ball.mesh.position.x;
+          const dz = state.shipZ - ball.mesh.position.z;
+          if (!gameState.over && Math.hypot(dx, dz) < Math.max(state.hullHalfWidth * 0.82, 3.2) && ball.mesh.position.y < state.waterlineOffset + state.shipHeaveY + 5.5) {
+            damagePlayerHull(ball.damage);
+            scene.remove(ball.mesh);
+            gameState.cannonballs.splice(i, 1);
+          }
+        }
+      }
+
+      for (let i = gameState.salvage.length - 1; i >= 0; i--) {
+        const crate = gameState.salvage[i];
+        crate.phase += dt;
+        const seaHeight = sampleAsymmetricOceanHeightJS(crate.root.position.x, crate.root.position.z, state.elapsedTime, state.swellMultiplier);
+        crate.root.position.y = seaHeight + Math.sin(crate.phase * 1.5) * 0.18;
+        crate.root.rotation.y += dt * 0.38;
+        crate.root.rotation.z = Math.sin(crate.phase) * 0.035;
+        const distance = Math.hypot(crate.root.position.x - state.shipX, crate.root.position.z - state.shipZ);
+        if (distance < 8) {
+          gameState.gold += crate.amount;
+          scene.remove(crate.root);
+          disposeGameEntity(crate.root);
+          gameState.salvage.splice(i, 1);
+          showToast(`Salvage recovered: +${crate.amount} gold.`);
+          updateGameHud(true);
+        }
+      }
+
+      if (!gameState.over && alive.length === 0 && gameState.nextWaveTimer < 0) {
+        gameState.nextWaveTimer = 5;
+        updateGameHud(true);
+      } else if (!gameState.over && gameState.nextWaveTimer > 0) {
+        gameState.nextWaveTimer -= dt;
+        if (gameState.nextWaveTimer <= 0) {
+          const bonus = 25 + gameState.wave * 12;
+          gameState.gold += bonus;
+          gameState.wave++;
+          showToast(`Wave cleared! +${bonus} gold fleet bonus.`);
+          spawnRaiderWave();
+        }
+      }
+      updateGameHud(false);
+    }
+
+    function startVoyage() {
+      gameState.islands = [
+        { x: 92, z: 54, radius: 18 },
+        { x: -116, z: 46, radius: 15 },
+        { x: 36, z: -132, radius: 21 },
+        { x: -158, z: -117, radius: 17 },
+        { x: landCenterX, z: 0, radius: landRadius },
+      ];
+      createMainlandAndCity();
+      createGameIsland(92, 54, 18, 1.4);
+      createGameIsland(-116, 46, 15, 2.2);
+      createGameIsland(36, -132, 21, 0.8);
+      createGameIsland(-158, -117, 17, 2.9);
+      spawnRaiderWave();
+      updateGameHud(true);
+    }
+
+    dom.gameFireBtn.addEventListener('click', firePlayerBroadside);
+    dom.gameRepairBtn.addEventListener('click', repairPlayerHull);
+    dom.gameUpgradeBtn.addEventListener('click', upgradePlayerCannons);
+    dom.gameRestartBtn.addEventListener('click', restartVoyage);
+
+    // Keyboard Shortcuts: F = Fire, R = Repair, U = Upgrade, C = Cycle Camera, G = Deck, V = Helm, H = HUD
     window.addEventListener('keydown', (e) => {
       keysPressed[e.code] = true;
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.isContentEditable) return;
 
-      if (e.code === 'KeyC') {
+      if (e.code === 'KeyF') {
+        firePlayerBroadside();
+      } else if (e.code === 'KeyR') {
+        repairPlayerHull();
+      } else if (e.code === 'KeyU') {
+        upgradePlayerCannons();
+      } else if (e.code === 'Digit1') {
+        setVehicleType('boat');
+      } else if (e.code === 'Digit2') {
+        setVehicleType('car');
+      } else if (e.code === 'Digit3') {
+        setVehicleType('tank');
+      } else if (e.code === 'Digit4') {
+        setVehicleType('plane');
+      } else if (e.code === 'KeyC') {
         const order = ['orbit', 'chase', 'walk', 'fpv', 'bow'];
         const next = order[(order.indexOf(state.cameraMode) + 1) % order.length];
         setCameraMode(next);
@@ -5496,6 +6488,7 @@
         dom.hudTopLeft.classList.toggle('hud-hidden', !state.hudVisible);
         dom.hudBottomLeft.classList.toggle('hud-hidden', !state.hudVisible);
         dom.hudPanel.classList.toggle('hud-hidden', !state.hudVisible);
+        dom.gameOverOverlay.classList.toggle('hud-hidden', !state.hudVisible && gameState.over);
       }
     });
     window.addEventListener('keyup', (e) => {
@@ -5571,6 +6564,7 @@
       updateRemoteMultiplayerShips(dt);
       updateSplashParticles(dt);
       updateStormRain(dt);
+      updateGameCombat(dt);
       updateActiveCamera(dt);
 
       // Render Planar Water Reflection Pass (Medium, High & Ultra tiers)
@@ -5600,8 +6594,11 @@
       // Boot in Low (Chromebook) quality tier for instant 60 FPS startup
       applyQualityTier('low', false);
       applyEnvironmentPreset('tradewinds');
+      dom.hudCollapseBtn.click();
       const tallShip = createDefaultTallShip();
       mountShipModel(tallShip.scene, tallShip.animations, 'Three-Masted Frigate', true);
+      loadBundledCaravel();
+      startVoyage();
       animate();
     };
   </script>
