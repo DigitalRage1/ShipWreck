@@ -99,6 +99,7 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 </head>
 <body class="text-slate-100 font-sans antialiased">
 
@@ -182,6 +183,7 @@
         <div class="min-w-0">
           <div class="text-[9px] font-bold uppercase tracking-[0.18em] text-amber-300">Open Ocean • Raider Hunt</div>
           <div id="game-objective" class="truncate text-xs font-semibold text-white">Clear the raiders • Wave 1</div>
+          <div id="game-story" class="mt-1 max-w-[38rem] text-[9px] leading-relaxed text-cyan-200/90">Recovered log: Tide → Gale → Ember. Find the three Echo Relays across the archipelago.</div>
         </div>
         <div class="flex shrink-0 items-center gap-3 font-mono text-[10px]">
           <span class="text-amber-200">✦ <span id="game-gold">0</span></span>
@@ -302,6 +304,60 @@
         <button id="keybindings-reset-btn" type="button" class="mt-2 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[10px] font-semibold text-slate-300 hover:bg-white/10">Restore defaults</button>
       </details>
 
+      <details class="rounded-xl border border-amber-400/25 bg-slate-900/70 p-3.5">
+        <summary class="cursor-pointer text-xs font-bold uppercase tracking-wider text-amber-200">Captain appearance</summary>
+        <p class="mt-1.5 text-[10px] leading-relaxed text-slate-400">Build your own deckhand. Your look is saved on this device and shared with connected crew.</p>
+        <div class="mt-2 grid grid-cols-2 gap-2 text-[10px]">
+          <label class="space-y-1 text-slate-300">Body
+            <select id="avatar-body" class="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-1.5 text-slate-100">
+              <option value="masculine">Masculine</option><option value="feminine">Feminine</option>
+            </select>
+          </label>
+          <label class="space-y-1 text-slate-300">Hair
+            <select id="avatar-hair" class="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-1.5 text-slate-100">
+              <option value="short">Short</option><option value="long">Long</option><option value="curly">Curly</option><option value="bald">Shaved</option>
+            </select>
+          </label>
+          <label class="space-y-1 text-slate-300">Accessory
+            <select id="avatar-accessory" class="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-1.5 text-slate-100">
+              <option value="none">None</option><option value="cap">Sailor cap</option><option value="glasses">Glasses</option><option value="scarf">Neck scarf</option>
+            </select>
+          </label>
+          <label class="space-y-1 text-slate-300">Skin tone
+            <select id="avatar-skin" class="w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-1.5 text-slate-100">
+              <option value="#f1c27d">Warm</option><option value="#8d5524">Deep</option><option value="#e0ac69">Golden</option><option value="#ffdbac">Fair</option>
+            </select>
+          </label>
+          <label class="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-slate-950 px-2 py-1.5 text-slate-300">Jacket color
+            <input id="avatar-coat" type="color" value="#1e3a5f" class="h-6 w-9 cursor-pointer rounded border-0 bg-transparent p-0" />
+          </label>
+          <label class="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-slate-950 px-2 py-1.5 text-slate-300">Hair color
+            <input id="avatar-hair-color" type="color" value="#38251a" class="h-6 w-9 cursor-pointer rounded border-0 bg-transparent p-0" />
+          </label>
+        </div>
+      </details>
+
+      <details class="rounded-xl border border-emerald-400/25 bg-slate-900/70 p-3.5">
+        <summary class="cursor-pointer text-xs font-bold uppercase tracking-wider text-emerald-200">Deck radio • MP3 player</summary>
+        <p class="mt-1.5 text-[10px] leading-relaxed text-slate-400">Choose audio files from your device. Tracks stay local and are never uploaded or shared.</p>
+        <input id="music-file-input" type="file" accept="audio/*,.mp3" multiple class="mt-2 block w-full text-[10px] text-slate-300 file:mr-2 file:rounded-lg file:border-0 file:bg-emerald-500/20 file:px-2 file:py-1.5 file:text-[10px] file:font-semibold file:text-emerald-100" />
+        <select id="music-track-select" aria-label="Playlist" size="3" class="mt-2 w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-1.5 text-[10px] text-slate-100"></select>
+        <div class="mt-2 flex items-center justify-center gap-2">
+          <button type="button" id="music-previous-btn" aria-label="Previous track" class="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white">|◀</button>
+          <button type="button" id="music-play-btn" class="min-w-16 rounded-lg border border-emerald-300/30 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-100">Play</button>
+          <button type="button" id="music-next-btn" aria-label="Next track" class="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white">▶|</button>
+          <button type="button" id="music-shuffle-btn" aria-pressed="false" class="rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-[10px] text-slate-200">Shuffle off</button>
+        </div>
+        <input id="music-seek" type="range" min="0" max="1" step="0.1" value="0" disabled aria-label="Track position" class="mt-2 w-full accent-emerald-400" />
+        <div class="flex items-center justify-between gap-2 text-[9px] text-slate-400">
+          <span id="music-track-name" class="truncate">No track selected</span><span id="music-time">0:00 / 0:00</span>
+        </div>
+        <label class="mt-2 flex items-center gap-2 text-[10px] text-slate-300">Volume
+          <input id="music-volume" type="range" min="0" max="1" step="0.01" value="0.5" aria-label="Music volume" class="flex-1 accent-emerald-400" />
+        </label>
+        <audio id="game-music" preload="metadata"></audio>
+      </details>
+
       <!-- 1. Multiplayer Fleet & Live Ocean Sharing -->
       <section class="space-y-2.5 rounded-xl border border-indigo-400/30 bg-slate-900/70 p-3.5">
         <div class="flex items-center justify-between">
@@ -332,6 +388,7 @@
         </div>
         <input id="mp-password-input" type="password" maxlength="128" placeholder="Optional shared room password" autocomplete="off" class="w-full rounded-lg border border-white/15 bg-slate-950/90 px-2.5 py-1.5 text-xs text-slate-100 focus:border-indigo-400 focus:outline-none" />
         <p class="text-[10px] leading-relaxed text-slate-400">Host: make an invite and share it. Guest: paste the invite, make an answer, and send it back. The host pastes that answer to connect. Each guest needs a separate invite. Both pages must stay open.</p>
+        <p class="text-[10px] leading-relaxed text-indigo-200/80">Crew appear in-world with their chosen look. On foot, press E near a player to greet or F to spar; Echo Relay progress is shared with the crew.</p>
         <details class="rounded-lg border border-white/10 bg-slate-950/45 p-2">
           <summary class="cursor-pointer text-[10px] font-semibold text-slate-300">Advanced: optional TURN relay</summary>
           <p class="mt-1.5 text-[10px] leading-relaxed text-slate-400">Direct connections can fail behind strict NATs. If you have TURN credentials, enter the same server on both players. TURN relays encrypted WebRTC traffic; it is optional and not provided by GitHub Pages.</p>
@@ -676,7 +733,7 @@
     </div>
   </aside>
 
-  <script src="./room-client.js?v=2"></script>
+  <script src="./room-client.js?v=3"></script>
 
   <script>
     // =========================================================================
@@ -744,6 +801,32 @@
         wakeGrid: 256, wakeCell: 0.75, postFX: 1.0, planarEvery: 1, skyReflSize: 384,
       }
     };
+
+    const APPEARANCE_STORAGE_KEY = 'saltwake-captain-appearance-v1';
+    const defaultAppearance = {
+      body: 'masculine',
+      hair: 'short',
+      accessory: 'none',
+      skin: '#f1c27d',
+      coat: '#1e3a5f',
+      hairColor: '#38251a',
+    };
+    function loadCaptainAppearance() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(APPEARANCE_STORAGE_KEY) || '{}');
+        return {
+          body: ['masculine', 'feminine'].includes(saved.body) ? saved.body : defaultAppearance.body,
+          hair: ['short', 'long', 'curly', 'bald'].includes(saved.hair) ? saved.hair : defaultAppearance.hair,
+          accessory: ['none', 'cap', 'glasses', 'scarf'].includes(saved.accessory) ? saved.accessory : defaultAppearance.accessory,
+          skin: /^#[0-9a-f]{6}$/i.test(saved.skin || '') ? saved.skin : defaultAppearance.skin,
+          coat: /^#[0-9a-f]{6}$/i.test(saved.coat || '') ? saved.coat : defaultAppearance.coat,
+          hairColor: /^#[0-9a-f]{6}$/i.test(saved.hairColor || '') ? saved.hairColor : defaultAppearance.hairColor,
+        };
+      } catch (error) {
+        console.warn('Could not load captain appearance:', error);
+        return { ...defaultAppearance };
+      }
+    }
 
     const state = {
       // Quality Tier (Starts on 'low' so Chromebooks open smoothly at 60 FPS)
@@ -820,6 +903,7 @@
       // Multiplayer
       captainName: 'Capt_' + Math.floor(100 + Math.random() * 900),
       captainColor: '#38bdf8',
+      captainAppearance: loadCaptainAppearance(),
       lastMpBroadcast: 0,
 
       // Animation Mixer
@@ -842,7 +926,7 @@
       { id: 'sprint', label: 'Sprint / plane descend', defaultCode: 'ShiftLeft', alternates: ['ShiftRight'] },
       { id: 'jump', label: 'Jump / plane climb', defaultCode: 'Space', alternates: [] },
       { id: 'interact', label: 'Enter / leave vehicle', defaultCode: 'KeyE', alternates: [] },
-      { id: 'fire', label: 'Fire cannons', defaultCode: 'KeyF', alternates: [] },
+      { id: 'fire', label: 'Fire cannons / spar', defaultCode: 'KeyF', alternates: [] },
       { id: 'repair', label: 'Repair hull', defaultCode: 'KeyR', alternates: [] },
       { id: 'upgrade', label: 'Upgrade cannons', defaultCode: 'KeyU', alternates: [] },
       { id: 'boardBoat', label: 'Enter nearby boat', defaultCode: 'Digit1', alternates: [] },
@@ -945,6 +1029,9 @@
       cannonballs: [],
       salvage: [],
       islands: [],
+      echoRelays: [],
+      echoRelayStep: 0,
+      echoRelayComplete: false,
       nextWaveTimer: 0,
       fireCooldown: 0,
       reefWarning: 0,
@@ -978,6 +1065,7 @@
       fpvHint: document.getElementById('fpv-hint'),
       bottomControlHint: document.getElementById('bottom-control-hint'),
       gameObjective: document.getElementById('game-objective'),
+      gameStory: document.getElementById('game-story'),
       gameGold: document.getElementById('game-gold'),
       gameWave: document.getElementById('game-wave'),
       gameSunk: document.getElementById('game-sunk'),
@@ -989,6 +1077,23 @@
       gameUpgradeBtn: document.getElementById('game-upgrade-btn'),
       keyBindingList: document.getElementById('keybinding-list'),
       keyBindingsResetBtn: document.getElementById('keybindings-reset-btn'),
+      avatarBody: document.getElementById('avatar-body'),
+      avatarHair: document.getElementById('avatar-hair'),
+      avatarAccessory: document.getElementById('avatar-accessory'),
+      avatarSkin: document.getElementById('avatar-skin'),
+      avatarCoat: document.getElementById('avatar-coat'),
+      avatarHairColor: document.getElementById('avatar-hair-color'),
+      musicFileInput: document.getElementById('music-file-input'),
+      musicTrackSelect: document.getElementById('music-track-select'),
+      musicPreviousBtn: document.getElementById('music-previous-btn'),
+      musicPlayBtn: document.getElementById('music-play-btn'),
+      musicNextBtn: document.getElementById('music-next-btn'),
+      musicShuffleBtn: document.getElementById('music-shuffle-btn'),
+      musicSeek: document.getElementById('music-seek'),
+      musicTrackName: document.getElementById('music-track-name'),
+      musicTime: document.getElementById('music-time'),
+      musicVolume: document.getElementById('music-volume'),
+      gameMusic: document.getElementById('game-music'),
       vehicleInteractionKey: document.getElementById('vehicle-interaction-key'),
       gameOverOverlay: document.getElementById('game-over-overlay'),
       gameOverSummary: document.getElementById('game-over-summary'),
@@ -1101,6 +1206,8 @@
     };
 
     dom.mpNameInput.value = state.captainName;
+    dom.mpColorInput.value = state.captainColor;
+    window.MultiplayerBridge.updateProfile(state.captainName, state.captainColor, state.captainAppearance);
 
     let toastTimer = null;
     function showToast(message) {
@@ -1125,7 +1232,7 @@
         dom.bottomControlHint.textContent = `${movement}: Deck walk • ${key('jump')}: Jump • ${key('toggleDeckWalk')}: Exit walk`;
       } else if (gameState.vehicleType === 'foot') {
         dom.fpvHint.textContent = `${movement}: Walk • ${key('sprint')}: Sprint • ${key('jump')}: Jump • Drag: Look`;
-        dom.bottomControlHint.textContent = `${key('interact')}: Enter/leave vehicle • ${key('sprint')}: Sprint • ${key('cycleCamera')}: Camera`;
+        dom.bottomControlHint.textContent = `${key('interact')}: Interact • ${key('fire')}: Spar • ${key('sprint')}: Sprint • ${key('cycleCamera')}: Camera`;
       } else if (gameState.vehicleType === 'boat') {
         dom.fpvHint.textContent = 'Drag: Look around';
         dom.bottomControlHint.textContent = `${key('moveForward')}/${key('moveBackward')}: Trim • ${key('moveLeft')}/${key('moveRight')}: Steer • ${key('fire')}: Fire • ${key('interact')}: Leave`;
@@ -1138,7 +1245,7 @@
       }
 
       dom.vehicleInteractionKey.textContent = key('interact');
-      dom.gameFireBtn.textContent = `Broadside [${key('fire')}]`;
+      dom.gameFireBtn.textContent = `${gameState.vehicleType === 'foot' ? 'Spar' : 'Broadside'} [${key('fire')}]`;
       document.getElementById('camera-controls-label').textContent = `Cam [${key('cycleCamera')}]`;
       document.getElementById('walk-camera-mode-btn').textContent = `Walk Deck [${key('toggleDeckWalk')}]`;
       document.querySelectorAll('.vehicle-btn').forEach((button) => {
@@ -1196,6 +1303,125 @@
         showToast(`Could not load saved key bindings: ${keyBindingStorageError}`);
       }
     }
+
+    [
+      [dom.avatarBody, 'body'],
+      [dom.avatarHair, 'hair'],
+      [dom.avatarAccessory, 'accessory'],
+      [dom.avatarSkin, 'skin'],
+      [dom.avatarCoat, 'coat'],
+      [dom.avatarHairColor, 'hairColor'],
+    ].forEach(([control, field]) => {
+      control.value = state.captainAppearance[field];
+      control.addEventListener('input', () => {
+        state.captainAppearance[field] = control.value;
+        rebuildCaptainAvatar(state.captainAppearance);
+        try {
+          localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(state.captainAppearance));
+        } catch (error) {
+          showToast(`Could not save appearance: ${error.message || 'browser storage is unavailable.'}`);
+        }
+        window.MultiplayerBridge.updateProfile(state.captainName, state.captainColor, state.captainAppearance);
+      });
+    });
+
+    const musicTracks = [];
+    let activeMusicTrack = -1;
+    let musicShuffle = false;
+    function formatMusicTime(seconds) {
+      if (!Number.isFinite(seconds)) return '0:00';
+      const value = Math.max(0, Math.floor(seconds));
+      return `${Math.floor(value / 60)}:${String(value % 60).padStart(2, '0')}`;
+    }
+    function updateMusicReadout() {
+      const duration = dom.gameMusic.duration;
+      const current = dom.gameMusic.currentTime;
+      dom.musicPlayBtn.textContent = dom.gameMusic.paused ? 'Play' : 'Pause';
+      dom.musicSeek.disabled = !Number.isFinite(duration) || duration <= 0;
+      if (!dom.musicSeek.matches(':active')) dom.musicSeek.value = Number.isFinite(duration) && duration > 0 ? current / duration : 0;
+      dom.musicTime.textContent = `${formatMusicTime(current)} / ${formatMusicTime(duration)}`;
+      dom.musicTrackName.textContent = activeMusicTrack >= 0 ? musicTracks[activeMusicTrack].name : 'No track selected';
+    }
+    function selectMusicTrack(index, autoplay) {
+      if (!musicTracks.length) return;
+      activeMusicTrack = (index + musicTracks.length) % musicTracks.length;
+      dom.musicTrackSelect.value = String(activeMusicTrack);
+      dom.gameMusic.src = musicTracks[activeMusicTrack].url;
+      dom.gameMusic.load();
+      updateMusicReadout();
+      if (autoplay) {
+        dom.gameMusic.play().catch((error) => {
+          showToast(`Could not play this audio file: ${error.message || 'the format may not be supported.'}`);
+        });
+      }
+    }
+    function advanceMusicTrack(direction) {
+      if (!musicTracks.length) return;
+      const next = musicShuffle && direction > 0 && musicTracks.length > 1
+        ? (activeMusicTrack + 1 + Math.floor(Math.random() * (musicTracks.length - 1))) % musicTracks.length
+        : (activeMusicTrack + direction + musicTracks.length) % musicTracks.length;
+      selectMusicTrack(next, true);
+    }
+    dom.musicFileInput.addEventListener('change', () => {
+      musicTracks.forEach((track) => URL.revokeObjectURL(track.url));
+      musicTracks.length = 0;
+      Array.from(dom.musicFileInput.files || []).forEach((file) => {
+        if (file.type.startsWith('audio/') || /\.mp3$/i.test(file.name)) {
+          musicTracks.push({ name: file.name, url: URL.createObjectURL(file) });
+        }
+      });
+      dom.musicTrackSelect.replaceChildren();
+      musicTracks.forEach((track, index) => {
+        const option = document.createElement('option');
+        option.value = String(index);
+        option.textContent = track.name;
+        dom.musicTrackSelect.appendChild(option);
+      });
+      if (musicTracks.length) {
+        selectMusicTrack(0, false);
+      } else {
+        activeMusicTrack = -1;
+        dom.gameMusic.removeAttribute('src');
+        dom.gameMusic.load();
+        updateMusicReadout();
+      }
+    });
+    dom.musicTrackSelect.addEventListener('change', () => {
+      const selected = Number(dom.musicTrackSelect.value);
+      if (Number.isInteger(selected)) selectMusicTrack(selected, true);
+    });
+    dom.musicPlayBtn.addEventListener('click', () => {
+      if (!musicTracks.length) {
+        showToast('Choose one or more local audio files for the deck radio.');
+      } else if (dom.gameMusic.paused) {
+        dom.gameMusic.play().catch((error) => {
+          showToast(`Could not play this audio file: ${error.message || 'the format may not be supported.'}`);
+        });
+      } else {
+        dom.gameMusic.pause();
+      }
+    });
+    dom.musicPreviousBtn.addEventListener('click', () => advanceMusicTrack(-1));
+    dom.musicNextBtn.addEventListener('click', () => advanceMusicTrack(1));
+    dom.musicShuffleBtn.addEventListener('click', () => {
+      musicShuffle = !musicShuffle;
+      dom.musicShuffleBtn.textContent = musicShuffle ? 'Shuffle on' : 'Shuffle off';
+      dom.musicShuffleBtn.setAttribute('aria-pressed', String(musicShuffle));
+    });
+    dom.musicSeek.addEventListener('input', () => {
+      if (Number.isFinite(dom.gameMusic.duration)) dom.gameMusic.currentTime = Number(dom.musicSeek.value) * dom.gameMusic.duration;
+    });
+    dom.musicVolume.addEventListener('input', () => {
+      dom.gameMusic.volume = Number(dom.musicVolume.value);
+    });
+    dom.gameMusic.addEventListener('timeupdate', updateMusicReadout);
+    dom.gameMusic.addEventListener('loadedmetadata', updateMusicReadout);
+    dom.gameMusic.addEventListener('play', updateMusicReadout);
+    dom.gameMusic.addEventListener('pause', updateMusicReadout);
+    dom.gameMusic.addEventListener('ended', () => advanceMusicTrack(1));
+    window.addEventListener('beforeunload', () => musicTracks.forEach((track) => URL.revokeObjectURL(track.url)));
+    dom.gameMusic.volume = Number(dom.musicVolume.value);
+    updateMusicReadout();
 
     dom.toastClose.addEventListener('click', () => {
       dom.toastBox.classList.add('hidden');
@@ -3469,52 +3695,111 @@
     }
 
     const captainAvatar = new THREE.Group();
-    const coatMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.5 });
-    const hatMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.58 });
-    const bootMat = new THREE.MeshStandardMaterial({ color: 0x302b26, roughness: 0.78 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0xc49b55, roughness: 0.6, metalness: 0.18 });
     const captainWalkArms = [];
     const captainWalkLegs = [];
-    const bodyMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 1.25, 12), coatMat);
-    bodyMesh.position.y = 0.65;
-    bodyMesh.castShadow = true;
-    const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), skinMat);
-    headMesh.position.y = 1.48;
-    const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.05, 16), hatMat);
-    hatBrim.position.y = 1.62;
-    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.11, 12), bootMat);
-    belt.position.y = 0.48;
-    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.06), trimMat);
-    buckle.position.set(0, 0.48, 0.29);
-    [-1, 1].forEach((side) => {
-      const arm = new THREE.Group();
-      arm.position.set(side * 0.23, 1.08, 0);
-      const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.105, 0.64, 8), coatMat);
-      sleeve.position.y = -0.31;
-      sleeve.rotation.z = side * -0.18;
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.105, 8, 6), skinMat);
-      hand.position.set(side * -0.11, -0.68, 0.02);
-      arm.add(sleeve, hand);
-      arm.traverse((part) => {
-        if (part.isMesh) part.castShadow = true;
+    function rebuildCaptainAvatar(appearance, avatar = captainAvatar) {
+      avatar.children.forEach((child) => {
+        child.traverse((part) => {
+          if (part.geometry) part.geometry.dispose();
+          if (part.material) {
+            (Array.isArray(part.material) ? part.material : [part.material]).forEach((material) => material.dispose());
+          }
+        });
       });
-      captainWalkArms.push(arm);
-    });
-    [-1, 1].forEach((side) => {
-      const leg = new THREE.Group();
-      leg.position.set(side * 0.14, 0.47, 0);
-      const trousers = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.62, 8), hatMat);
-      trousers.position.y = -0.29;
-      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.17, 0.39), bootMat);
-      boot.position.set(0, -0.61, 0.08);
-      leg.add(trousers, boot);
-      leg.traverse((part) => {
-        if (part.isMesh) part.castShadow = true;
+      avatar.clear();
+      const arms = [];
+      const legs = [];
+      const skin = new THREE.MeshStandardMaterial({ color: appearance.skin, roughness: 0.64 });
+      const coat = new THREE.MeshStandardMaterial({ color: appearance.coat, roughness: 0.7 });
+      const trousers = new THREE.MeshStandardMaterial({ color: 0x263344, roughness: 0.86 });
+      const boots = new THREE.MeshStandardMaterial({ color: 0x29251f, roughness: 0.84 });
+      const hair = new THREE.MeshStandardMaterial({ color: appearance.hairColor, roughness: 0.9 });
+      const brass = new THREE.MeshStandardMaterial({ color: 0xd5ad67, roughness: 0.35, metalness: 0.55 });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.42, metalness: 0.3 });
+      const eye = new THREE.MeshStandardMaterial({ color: 0x171717, roughness: 0.4 });
+      const lens = new THREE.MeshStandardMaterial({ color: 0x5ba7bd, roughness: 0.18, metalness: 0.5 });
+      const addMesh = (parent, geometry, material, x, y, z) => {
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(x, y, z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        parent.add(mesh);
+        return mesh;
+      };
+
+      const torso = addMesh(avatar, new THREE.CylinderGeometry(0.25, 0.3, 0.72, 12), coat, 0, 0.98, 0);
+      torso.scale.set(appearance.body === 'feminine' ? 0.86 : 1, 1.06, 0.78);
+      addMesh(avatar, new THREE.SphereGeometry(0.25, 12, 8), coat, 0, 1.27, 0);
+      const collar = addMesh(avatar, new THREE.CylinderGeometry(0.11, 0.13, 0.16, 10), skin, 0, 1.39, 0);
+      collar.scale.z = 0.82;
+      addMesh(avatar, new THREE.SphereGeometry(0.19, 16, 12), skin, 0, 1.59, 0.015);
+      [-1, 1].forEach((side) => {
+        addMesh(avatar, new THREE.SphereGeometry(0.026, 8, 6), eye, side * 0.066, 1.61, 0.177);
+        addMesh(avatar, new THREE.SphereGeometry(0.038, 8, 6), skin, side * 0.194, 1.57, 0);
+        addMesh(avatar, new THREE.SphereGeometry(0.028, 8, 6), skin, side * 0.015, 1.55, 0.192);
       });
-      captainWalkLegs.push(leg);
-    });
-    captainAvatar.add(bodyMesh, headMesh, hatBrim, belt, buckle, ...captainWalkArms, ...captainWalkLegs);
+
+      if (appearance.hair !== 'bald') {
+        if (appearance.hair === 'curly') {
+          [[0, 1.77, -0.02], [-0.12, 1.74, 0], [0.12, 1.74, 0], [-0.07, 1.8, -0.03], [0.07, 1.8, -0.03]]
+            .forEach((point) => addMesh(avatar, new THREE.SphereGeometry(0.085, 8, 6), hair, point[0], point[1], point[2]));
+        } else {
+          const cap = addMesh(avatar, new THREE.SphereGeometry(0.196, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), hair, 0, 1.67, -0.005);
+          cap.scale.y = 0.9;
+          if (appearance.hair === 'long') {
+            [-1, 1].forEach((side) => {
+              const lock = addMesh(avatar, new THREE.CylinderGeometry(0.055, 0.065, 0.39, 8), hair, side * 0.16, 1.43, -0.015);
+              lock.rotation.z = -side * 0.08;
+            });
+          }
+        }
+      }
+
+      const belt = addMesh(avatar, new THREE.CylinderGeometry(0.25, 0.25, 0.09, 12), dark, 0, 0.64, 0);
+      belt.scale.z = 0.82;
+      addMesh(avatar, new THREE.BoxGeometry(0.105, 0.105, 0.035), brass, 0, 0.64, 0.207);
+      [-1, 1].forEach((side) => {
+        const leg = new THREE.Group();
+        leg.position.set(side * (appearance.body === 'feminine' ? 0.14 : 0.13), 0.52, 0);
+        addMesh(leg, new THREE.CylinderGeometry(0.105, 0.115, 0.46, 8), trousers, 0, -0.23, 0);
+        addMesh(leg, new THREE.BoxGeometry(0.22, 0.15, 0.34), boots, 0, -0.49, 0.065);
+        avatar.add(leg);
+        legs.push(leg);
+
+        const arm = new THREE.Group();
+        arm.position.set(side * 0.25, 1.24, 0);
+        const sleeve = addMesh(arm, new THREE.CylinderGeometry(0.075, 0.085, 0.42, 8), coat, 0, -0.23, 0);
+        sleeve.rotation.z = -side * 0.14;
+        addMesh(arm, new THREE.SphereGeometry(0.075, 8, 6), skin, -side * 0.035, -0.48, 0.025);
+        avatar.add(arm);
+        arms.push(arm);
+      });
+      addMesh(avatar, new THREE.BoxGeometry(0.14, 0.22, 0.025), brass, 0, 1.12, 0.186);
+
+      if (appearance.accessory === 'cap') {
+        addMesh(avatar, new THREE.CylinderGeometry(0.22, 0.2, 0.055, 14), dark, 0, 1.77, 0);
+        addMesh(avatar, new THREE.SphereGeometry(0.155, 12, 8), coat, 0, 1.82, -0.025);
+        addMesh(avatar, new THREE.BoxGeometry(0.2, 0.035, 0.13), dark, 0, 1.77, 0.15);
+      } else if (appearance.accessory === 'glasses') {
+        [-1, 1].forEach((side) => {
+          addMesh(avatar, new THREE.BoxGeometry(0.13, 0.08, 0.035), lens, side * 0.068, 1.61, 0.19);
+          addMesh(avatar, new THREE.BoxGeometry(0.15, 0.018, 0.045), brass, side * 0.068, 1.66, 0.19);
+        });
+        addMesh(avatar, new THREE.BoxGeometry(0.055, 0.018, 0.04), brass, 0, 1.63, 0.195);
+      } else if (appearance.accessory === 'scarf') {
+        const scarf = addMesh(avatar, new THREE.TorusGeometry(0.135, 0.045, 6, 14), brass, 0, 1.38, 0);
+        scarf.rotation.x = Math.PI / 2;
+        addMesh(avatar, new THREE.BoxGeometry(0.09, 0.28, 0.045), brass, 0.11, 1.2, 0.11);
+      }
+
+      avatar.userData.walkArms = arms;
+      avatar.userData.walkLegs = legs;
+      if (avatar === captainAvatar) {
+        captainWalkArms.splice(0, captainWalkArms.length, ...arms);
+        captainWalkLegs.splice(0, captainWalkLegs.length, ...legs);
+      }
+    }
+    rebuildCaptainAvatar(state.captainAppearance);
     vesselRoot.add(captainAvatar);
 
     let activeModel = null;
@@ -4513,13 +4798,32 @@
       return true;
     }
 
+    function sampleArchipelagoHeight(x, z) {
+      for (const island of gameState.islands) {
+        if (island.x === landCenterX && island.z === 0) continue;
+        const dx = (x - island.x) / (island.radius * 1.16);
+        const dz = (z - island.z) / (island.radius * 1.16);
+        if (Math.hypot(dx, dz) > 1) continue;
+        const crownX = (x - island.x) / (island.radius * 0.74);
+        const crownZ = (z - island.z) / (island.radius * 0.636);
+        const crownRadius = Math.hypot(crownX, crownZ);
+        if (crownRadius <= 1) {
+          return Math.max(0.8, island.radius * 0.22 - 0.65 +
+            island.radius * 0.4588 * Math.sqrt(Math.max(0, 1 - crownRadius * crownRadius)));
+        }
+        return 0.8;
+      }
+      return null;
+    }
+
     function walkSurfaceHeight(x, z) {
       const land = sampleLandHeight(x, z);
+      const island = sampleArchipelagoHeight(x, z);
       if (x >= 5 && x <= 63 && Math.abs(z) <= 1.45) {
         const ramp = 1 + THREE.MathUtils.clamp((x - 5) / 58, 0, 1) * 4.5;
-        return Math.max(land || 0, ramp);
+        return Math.max(land || island || 0, ramp);
       }
-      return land;
+      return land === null ? island : land;
     }
 
     function updateOnFoot(dt) {
@@ -4547,8 +4851,14 @@
           Math.abs(x - building.x) < building.halfX + 0.45 &&
           Math.abs(z - building.z) < building.halfZ + 0.45
         )) return false;
-        return !parkedVehicles.some((vehicle) => vehicle.root.visible &&
-          Math.hypot(x - vehicle.root.position.x, z - vehicle.root.position.z) < 3.1);
+        if (parkedVehicles.some((vehicle) => vehicle.root.visible &&
+          Math.hypot(x - vehicle.root.position.x, z - vehicle.root.position.z) < 3.1
+        )) return false;
+        for (const entity of remoteVesselMeshes.values()) {
+          if (entity.data.vehicle === 'foot' &&
+              Math.hypot(x - (entity.data.x || 0), z - (entity.data.z || 0)) < 0.85) return false;
+        }
+        return true;
       };
       const nextX = state.shipX + walkVel.x * dt;
       if (canMoveTo(nextX, state.shipZ)) state.shipX = nextX;
@@ -4762,7 +5072,7 @@
       const speedMetersPerSecond = state.shipSpeedKnots * 0.51444;
       const nextX = state.shipX + Math.sin(state.shipHeadingRad) * speedMetersPerSecond * dt;
       const nextZ = state.shipZ + Math.cos(state.shipHeadingRad) * speedMetersPerSecond * dt;
-      let blocked = type !== 'plane' && sampleLandHeight(nextX, nextZ) === null;
+      let blocked = type !== 'plane' && walkSurfaceHeight(nextX, nextZ) === null;
       if (type !== 'plane' && !blocked) {
         blocked = cityBuildingBounds.some((building) =>
           Math.abs(nextX - building.x) < building.halfX + 1.8 &&
@@ -4776,7 +5086,7 @@
         state.shipSpeedKnots *= -0.12;
       }
 
-      const ground = sampleLandHeight(state.shipX, state.shipZ) || 0;
+      const ground = walkSurfaceHeight(state.shipX, state.shipZ) || 0;
       const floor = ground + (type === 'plane' ? 8 : 0.12);
       if (type === 'plane') {
         const climb = Number(isActionPressed('jump')) - Number(isActionPressed('sprint'));
@@ -5298,6 +5608,19 @@
     // 15. MULTIPLAYER 3D REMOTE FLEET VESSELS, WAKE COLLARS & ROSTER UI
     // =========================================================================
     const remoteVesselMeshes = new Map();
+    function disposeRemoteEntity(root) {
+      root.traverse((part) => {
+        if (part.userData.sharedModelAsset) return;
+        if (part.geometry) part.geometry.dispose();
+        if (!part.userData.sharedMaterial && part.material) {
+          const materials = Array.isArray(part.material) ? part.material : [part.material];
+          materials.forEach((material) => {
+            if (material.map) material.map.dispose();
+            material.dispose();
+          });
+        }
+      });
+    }
 
     function createNameplateSprite(name, hexColor) {
       const canvas = document.createElement('canvas');
@@ -5327,16 +5650,14 @@
     function spawnRemoteShipEntity(peerData) {
       const root = new THREE.Group();
       const vehicle = peerData.vehicle || 'boat';
+      let avatar = null;
       if (vehicle === 'boat') {
         const colorHex = new THREE.Color(peerData.color || '#38bdf8').getHex();
         const built = createDefaultTallShip(colorHex);
         root.add(built.scene);
       } else if (vehicle === 'foot') {
-        const avatar = captainAvatar.clone(true);
-        avatar.position.set(0, 0, 0);
-        avatar.rotation.set(0, 0, 0);
-        avatar.scale.setScalar(1);
-        avatar.visible = true;
+        avatar = new THREE.Group();
+        rebuildCaptainAvatar(peerData.appearance || defaultAppearance, avatar);
         root.add(avatar);
       } else {
         root.add(createVehicleModel(vehicle));
@@ -5363,6 +5684,12 @@
         targetPos: new THREE.Vector3(peerData.x || 0, peerData.y || 0, peerData.z || 0),
         targetRot: new THREE.Euler(peerData.pitch || 0, peerData.heading || 0, peerData.roll || 0, 'YXZ'),
         data: peerData,
+        avatar,
+        profileKey: JSON.stringify(peerData.appearance || defaultAppearance),
+        displayName: peerData.name,
+        displayColor: peerData.color,
+        animationPhase: 0,
+        actionTimer: 0,
       };
     }
 
@@ -5381,7 +5708,7 @@
       for (const [id, ent] of remoteVesselMeshes.entries()) {
         if (!peers.has(id)) {
           scene.remove(ent.root);
-          disposeObject(ent.root);
+          disposeRemoteEntity(ent.root);
           remoteVesselMeshes.delete(id);
         }
       }
@@ -5389,9 +5716,16 @@
       // Add or smoothly interpolate active peers
       for (const [id, peerData] of peers.entries()) {
         let ent = remoteVesselMeshes.get(id);
-        if (ent && (ent.data.vehicle || 'boat') !== (peerData.vehicle || 'boat')) {
+        const appearanceKey = JSON.stringify(peerData.appearance || defaultAppearance);
+        const needsRebuild = ent && (
+          (ent.data.vehicle || 'boat') !== (peerData.vehicle || 'boat') ||
+          ent.profileKey !== appearanceKey ||
+          ent.displayName !== peerData.name ||
+          ent.displayColor !== peerData.color
+        );
+        if (needsRebuild) {
           scene.remove(ent.root);
-          disposeObject(ent.root);
+          disposeRemoteEntity(ent.root);
           remoteVesselMeshes.delete(id);
           ent = null;
         }
@@ -5407,7 +5741,7 @@
           : 0;
         const groundY = isBoat
           ? (peerData.waterline || 0)
-          : (peerData.y || sampleLandHeight(peerData.x || 0, peerData.z || 0) || 0);
+          : (Number.isFinite(peerData.y) ? peerData.y : walkSurfaceHeight(peerData.x || 0, peerData.z || 0) || 0);
         ent.targetPos.set(peerData.x || 0, groundY + waveY, peerData.z || 0);
         ent.targetRot.set(peerData.pitch || 0, peerData.heading || 0, peerData.roll || 0, 'YXZ');
 
@@ -5420,6 +5754,21 @@
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
         ent.root.rotation.y += diff * Math.min(dt * 6.0, 1.0);
+        ent.actionTimer = Math.max(0, ent.actionTimer - dt);
+        if (ent.avatar) {
+          const walking = Math.abs(peerData.speed || 0) > 0.25;
+          ent.animationPhase += dt * (walking ? 8.5 : 2);
+          ent.avatar.userData.walkLegs.forEach((leg, index) => {
+            const step = walking ? Math.sin(ent.animationPhase + index * Math.PI) * 0.42 : 0;
+            leg.rotation.x += (step - leg.rotation.x) * Math.min(dt * 12, 1);
+          });
+          ent.avatar.userData.walkArms.forEach((arm, index) => {
+            const walkSwing = walking ? Math.sin(ent.animationPhase + index * Math.PI + Math.PI) * 0.25 : 0;
+            const actionSwing = ent.actionTimer > 0 && index === 1 ? -1.2 : 0;
+            const target = walkSwing + actionSwing;
+            arm.rotation.x += (target - arm.rotation.x) * Math.min(dt * 14, 1);
+          });
+        }
       }
 
       if (state.elapsedTime - state.lastMpBroadcast > 0.1) {
@@ -5441,10 +5790,49 @@
           pitch: Number(state.shipPitchRad.toFixed(3)),
           roll: Number(state.shipRollRad.toFixed(3)),
           speed: Number(state.shipSpeedKnots.toFixed(1)),
+          health: Math.ceil(gameState.health),
           vehicle: gameState.vehicleType,
+          appearance: state.captainAppearance,
         });
       }
     }
+
+    function nearestRemotePlayer(maxDistance) {
+      let nearest = null;
+      let nearestDistance = maxDistance;
+      remoteVesselMeshes.forEach((entity, id) => {
+        const data = entity.data;
+        const distance = Math.hypot((data.x || 0) - state.shipX, (data.z || 0) - state.shipZ);
+        if (distance < nearestDistance) {
+          nearest = { id, entity, data, distance };
+          nearestDistance = distance;
+        }
+      });
+      return nearest;
+    }
+
+    window.addEventListener('mp-action', (event) => {
+      const player = event.detail && event.detail.player;
+      if (!player) return;
+      const entity = remoteVesselMeshes.get(player.id);
+      if (entity && entity.avatar) entity.actionTimer = 0.45;
+      if (player.action === 'relay' && player.vehicle === 'foot' && player.relay) {
+        const relay = gameState.echoRelays.find((item) => item.id === player.relay);
+        if (relay && Math.hypot(relay.root.position.x - (player.x || 0), relay.root.position.z - (player.z || 0)) <= 6) {
+          activateEchoRelay(player.relay, true);
+        }
+        return;
+      }
+      if (player.action !== 'swing' || player.vehicle !== 'foot' || gameState.vehicleType !== 'foot') return;
+      const dx = state.shipX - (player.x || 0);
+      const dz = state.shipZ - (player.z || 0);
+      const distance = Math.hypot(dx, dz);
+      if (distance > 3.2 || distance < 0.001) return;
+      const facing = (Math.sin(player.heading || 0) * dx + Math.cos(player.heading || 0) * dz) / distance;
+      if (facing < 0.28) return;
+      damagePlayerHull(8);
+      showToast(`${player.name || 'A crew member'} clipped you in a sparring hit.`);
+    });
 
     // Multiplayer UI Wiring
     window.addEventListener('mp-status', (e) => {
@@ -5497,7 +5885,7 @@
         name.textContent = p.name || 'Captain';
         const detail = document.createElement('div');
         detail.className = 'font-mono text-[9px] text-slate-400';
-        detail.textContent = `${(p.speed || 0).toFixed(1)} ${p.vehicle || 'boat'} • ${dist}m away`;
+        detail.textContent = `${(p.speed || 0).toFixed(1)} ${p.vehicle || 'boat'} • ${Math.ceil(p.health || 100)} HP • ${dist}m away`;
         info.append(name, detail);
         const moveNear = document.createElement('button');
         moveNear.className = 'sail-near-btn shrink-0 rounded bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/40 px-2 py-0.5 text-[10px] font-semibold text-sky-200';
@@ -5547,6 +5935,7 @@
           password: dom.mpPasswordInput.value,
           name: state.captainName,
           color: state.captainColor,
+          appearance: state.captainAppearance,
           turnUrl: dom.mpTurnUrlInput.value,
           turnUsername: dom.mpTurnUsernameInput.value,
           turnCredential: dom.mpTurnCredentialInput.value,
@@ -5567,6 +5956,7 @@
           password: dom.mpPasswordInput.value,
           name: state.captainName,
           color: state.captainColor,
+          appearance: state.captainAppearance,
           turnUrl: dom.mpTurnUrlInput.value,
           turnUsername: dom.mpTurnUsernameInput.value,
           turnCredential: dom.mpTurnCredentialInput.value,
@@ -5619,12 +6009,12 @@
 
     dom.mpNameInput.addEventListener('input', (e) => {
       state.captainName = e.target.value.trim() || 'Captain';
-      window.MultiplayerBridge.updateProfile(state.captainName, state.captainColor);
+      window.MultiplayerBridge.updateProfile(state.captainName, state.captainColor, state.captainAppearance);
     });
     dom.mpColorInput.addEventListener('input', (e) => {
       state.captainColor = e.target.value;
       if (pennantMaterialRef) pennantMaterialRef.color.set(state.captainColor);
-      window.MultiplayerBridge.updateProfile(state.captainName, state.captainColor);
+      window.MultiplayerBridge.updateProfile(state.captainName, state.captainColor, state.captainAppearance);
     });
 
     function sendFleetChat() {
@@ -6080,15 +6470,48 @@
     const gameRaiderDeckMaterial = new THREE.MeshStandardMaterial({ color: 0x99724a, roughness: 0.83 });
     const gameRaiderSailMaterial = new THREE.MeshStandardMaterial({ color: 0xc8c0ab, roughness: 0.92, side: THREE.DoubleSide });
     const gameRaiderTrimMaterial = new THREE.MeshStandardMaterial({ color: 0x292f3a, roughness: 0.62, metalness: 0.28 });
-    const gameIslandGrassMaterial = new THREE.MeshLambertMaterial({ color: 0x3f7655 });
+    const landCenterX = 280;
+    const landRadius = 255;
+    function createTerrainDetailTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const context = canvas.getContext('2d');
+      const image = context.createImageData(canvas.width, canvas.height);
+      let seed = 7241;
+      for (let index = 0; index < image.data.length; index += 4) {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        const grain = 218 + (seed % 33);
+        image.data[index] = grain + 2;
+        image.data[index + 1] = grain + 5;
+        image.data[index + 2] = grain - 4;
+        image.data[index + 3] = 255;
+      }
+      context.putImageData(image, 0, 0);
+      for (let i = 0; i < 1400; i++) {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        const x = seed % 256;
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        const y = seed % 256;
+        context.fillStyle = i % 3 ? 'rgba(63, 83, 55, 0.08)' : 'rgba(132, 105, 68, 0.09)';
+        context.fillRect(x, y, 1 + (seed % 3), 1);
+      }
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(landRadius * 2.18 / 22, landRadius * 2.18 / 22);
+      texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+      texture.encoding = THREE.sRGBEncoding;
+      return texture;
+    }
+    const groundDetailTexture = createTerrainDetailTexture();
+    const gameIslandGrassMaterial = new THREE.MeshStandardMaterial({ color: 0x3f7655, map: groundDetailTexture, roughness: 0.96 });
     const gameIslandSandMaterial = new THREE.MeshLambertMaterial({ color: 0xc5a875 });
     const gameIslandRockMaterial = new THREE.MeshLambertMaterial({ color: 0x655f53 });
     const gamePalmMaterial = new THREE.MeshLambertMaterial({ color: 0x72583b });
     const gamePalmLeafMaterial = new THREE.MeshLambertMaterial({ color: 0x3c7654, side: THREE.DoubleSide });
     const gameSalvageMaterial = new THREE.MeshStandardMaterial({ color: 0xb77928, metalness: 0.32, roughness: 0.4, emissive: 0x4b2500, emissiveIntensity: 0.2 });
     const gameScratchVector = new THREE.Vector3();
-    const landCenterX = 280;
-    const landRadius = 255;
     const landVehicleRoot = new THREE.Group();
     const vehiclePrompt = document.getElementById('vehicle-interaction-prompt');
     const vehicleInteractionText = document.getElementById('vehicle-interaction-text');
@@ -6096,7 +6519,7 @@
     const landVehiclePaint = new THREE.MeshStandardMaterial({ color: 0x2d6d81, roughness: 0.55, metalness: 0.32 });
     const landVehicleDark = new THREE.MeshStandardMaterial({ color: 0x202a32, roughness: 0.8, metalness: 0.18 });
     const landVehicleGlass = new THREE.MeshStandardMaterial({ color: 0x8bc9dd, roughness: 0.24, metalness: 0.12 });
-    const landGroundMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96 });
+    const landGroundMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, map: groundDetailTexture, roughness: 0.96 });
     const landRoadMaterial = new THREE.MeshStandardMaterial({ color: 0x373a3a, roughness: 0.95 });
     const landRoadLineMaterial = new THREE.MeshStandardMaterial({ color: 0xd8cda4, roughness: 0.85 });
     const landRockMaterial = new THREE.MeshStandardMaterial({ color: 0x696b62, roughness: 1 });
@@ -6114,7 +6537,13 @@
     landVehicleRoot.visible = false;
 
     function fitGameModel(source, targetSize) {
-      const model = source.clone(true);
+      let containsSkinnedMesh = false;
+      source.traverse((part) => {
+        if (part.isSkinnedMesh) containsSkinnedMesh = true;
+      });
+      const model = containsSkinnedMesh && THREE.SkeletonUtils
+        ? THREE.SkeletonUtils.clone(source)
+        : source.clone(true);
       model.updateMatrixWorld(true);
       const originalBounds = new THREE.Box3().setFromObject(model);
       const originalSize = originalBounds.getSize(new THREE.Vector3());
@@ -6132,6 +6561,7 @@
       model.position.z -= center.z;
       model.traverse((part) => {
         if (part.isMesh) {
+          part.userData.sharedModelAsset = true;
           part.castShadow = true;
           part.receiveShadow = true;
         }
@@ -6674,6 +7104,7 @@
       }
       const addPart = (geometry, material, x, y, z, rotation) => {
         const mesh = new THREE.Mesh(geometry, material);
+        mesh.userData.sharedMaterial = true;
         mesh.position.set(x, y, z);
         if (rotation) mesh.rotation.set(rotation.x || 0, rotation.y || 0, rotation.z || 0);
         mesh.castShadow = true;
@@ -6706,7 +7137,7 @@
     function createParkedVehicle(type, x, z, heading) {
       const root = new THREE.Group();
       root.add(createVehicleModel(type));
-      const ground = sampleLandHeight(x, z);
+      const ground = walkSurfaceHeight(x, z);
       root.position.set(x, type === 'boat' ? 0.15 : (ground || 0) + 0.12, z);
       root.rotation.y = heading;
       root.userData.vehicleType = type;
@@ -6766,7 +7197,7 @@
         landVehicleRoot.clear();
         activeVehicleModel = createVehicleModel(vehicle.type);
         landVehicleRoot.add(activeVehicleModel);
-        const ground = sampleLandHeight(state.shipX, state.shipZ) || 0;
+        const ground = walkSurfaceHeight(state.shipX, state.shipZ) || 0;
         const height = vehicle.type === 'plane' ? 8 : 0.12;
         landVehicleRoot.position.set(state.shipX, ground + height, state.shipZ);
         landVehicleRoot.rotation.set(0, state.shipHeadingRad, 0);
@@ -6786,7 +7217,7 @@
     function exitCurrentVehicle() {
       if (gameState.vehicleType === 'foot' || !occupiedVehicle) return false;
       const vehicle = occupiedVehicle;
-      const groundBelow = sampleLandHeight(state.shipX, state.shipZ);
+      const groundBelow = walkSurfaceHeight(state.shipX, state.shipZ);
       if (vehicle.type === 'plane' && (groundBelow === null || landVehicleRoot.position.y - groundBelow > 4)) {
         showToast('Land the plane before leaving it.');
         return false;
@@ -6878,10 +7309,24 @@
         vehiclePrompt.classList.add('flex');
         return;
       }
+      const relay = nearestEchoRelay(5);
+      if (relay) {
+        vehicleInteractionText.textContent = `Activate ${relay.relay.detail.title} Relay`;
+        vehiclePrompt.classList.remove('hidden');
+        vehiclePrompt.classList.add('flex');
+        return;
+      }
       const nearby = nearestParkedVehicle(14);
       if (!nearby) {
-        vehiclePrompt.classList.add('hidden');
-        vehiclePrompt.classList.remove('flex');
+        const crewMember = nearestRemotePlayer(4);
+        if (crewMember) {
+          vehicleInteractionText.textContent = `Greet ${crewMember.data.name || 'crew member'}`;
+          vehiclePrompt.classList.remove('hidden');
+          vehiclePrompt.classList.add('flex');
+        } else {
+          vehiclePrompt.classList.add('hidden');
+          vehiclePrompt.classList.remove('flex');
+        }
         return;
       }
       vehicleInteractionText.textContent = `Enter ${nearby.vehicle.type}`;
@@ -6919,21 +7364,24 @@
       crown.scale.set(1.0, 0.62, 0.86);
       island.add(crown);
 
-      for (let i = 0; i < 3; i++) {
-        const angle = seed * 1.71 + i * Math.PI * 2 / 3;
+      const palmCount = radius >= 40 ? 5 : 3;
+      const palmHeight = radius >= 40 ? 9 : 4.5;
+      for (let i = 0; i < palmCount; i++) {
+        const angle = seed * 1.71 + i * Math.PI * 2 / palmCount;
         const distance = radius * (0.25 + (i % 2) * 0.12);
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.25, 4.5, 6), gamePalmMaterial);
-        trunk.position.set(Math.cos(angle) * distance, 2.0, Math.sin(angle) * distance);
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.25, palmHeight, 6), gamePalmMaterial);
+        trunk.position.set(Math.cos(angle) * distance, palmHeight * 0.5 - 0.25, Math.sin(angle) * distance);
         trunk.rotation.z = Math.cos(angle) * 0.12;
         trunk.rotation.x = Math.sin(angle) * 0.12;
         island.add(trunk);
-        for (let frond = 0; frond < 4; frond++) {
-          const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.55, 3.8, 5), gamePalmLeafMaterial);
-          const spread = angle + frond * Math.PI / 2;
+        const frondCount = radius >= 40 ? 3 : 4;
+        for (let frond = 0; frond < frondCount; frond++) {
+          const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.65, palmHeight * 0.78, 5), gamePalmLeafMaterial);
+          const spread = angle + frond * Math.PI * 2 / frondCount;
           leaf.position.set(
-            trunk.position.x + Math.cos(spread) * 1.35,
-            4.05,
-            trunk.position.z + Math.sin(spread) * 1.35
+            trunk.position.x + Math.cos(spread) * palmHeight * 0.3,
+            palmHeight * 0.88,
+            trunk.position.z + Math.sin(spread) * palmHeight * 0.3
           );
           leaf.rotation.z = Math.sin(spread) * 0.95;
           leaf.rotation.x = Math.cos(spread) * 0.95;
@@ -6960,6 +7408,109 @@
       scene.add(island);
       gameIslandDecorations.push({ root: island, x, z, radius, seed });
       return island;
+    }
+
+    const echoRelayOrder = ['tide', 'gale', 'ember'];
+    const echoRelayDetails = {
+      tide: { title: 'Tide', color: 0x55dff2, log: 'The sea remembers every name it swallowed.' },
+      gale: { title: 'Gale', color: 0xa78bfa, log: 'The wind carried the last fleet beyond the charts.' },
+      ember: { title: 'Ember', color: 0xff9a62, log: 'The beacon wakes. The old route is yours to follow.' },
+    };
+    function createEchoRelay(id, x, z) {
+      const detail = echoRelayDetails[id];
+      const root = new THREE.Group();
+      const stone = new THREE.MeshStandardMaterial({ color: 0x253445, roughness: 0.62, metalness: 0.3 });
+      const glow = new THREE.MeshStandardMaterial({
+        color: detail.color,
+        emissive: detail.color,
+        emissiveIntensity: 0.45,
+        roughness: 0.22,
+        metalness: 0.58,
+      });
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.28, 0.38, 8), stone);
+      base.position.y = 0.2;
+      root.add(base);
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.62, 3.2, 6), stone);
+      pillar.position.y = 1.95;
+      root.add(pillar);
+      const rune = new THREE.Mesh(new THREE.OctahedronGeometry(0.72, 0), glow);
+      rune.position.y = 3.85;
+      root.add(rune);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.055, 6, 28), glow);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.48;
+      root.add(ring);
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.035, 0.26, 7.5, 8, 1, true),
+        new THREE.MeshBasicMaterial({ color: detail.color, transparent: true, opacity: 0.13, depthWrite: false })
+      );
+      beam.position.y = 4.1;
+      root.add(beam);
+      const ground = walkSurfaceHeight(x, z);
+      root.position.set(x, ground === null ? 0 : ground, z);
+      root.traverse((part) => {
+        if (part.isMesh) {
+          part.castShadow = true;
+          part.receiveShadow = true;
+        }
+      });
+      scene.add(root);
+      const relay = { id, root, rune, ring, glow, active: false, detail };
+      gameState.echoRelays.push(relay);
+      return relay;
+    }
+
+    function resetEchoRelays() {
+      gameState.echoRelayStep = 0;
+      gameState.echoRelayComplete = false;
+      gameState.echoRelays.forEach((relay) => {
+        relay.active = false;
+        relay.glow.emissiveIntensity = 0.45;
+      });
+      dom.gameStory.textContent = 'Recovered log: Tide → Gale → Ember. Find the three Echo Relays across the archipelago.';
+    }
+
+    function activateEchoRelay(id, fromNetwork) {
+      if (gameState.echoRelayComplete) return;
+      const relay = gameState.echoRelays.find((item) => item.id === id);
+      if (!relay) return;
+      if (id !== echoRelayOrder[gameState.echoRelayStep]) {
+        resetEchoRelays();
+        showToast('The relay rejects the sequence. The recovered log begins: Tide → Gale → Ember.');
+        return;
+      }
+
+      relay.active = true;
+      relay.glow.emissiveIntensity = 2.2;
+      gameState.echoRelayStep++;
+      if (window.MultiplayerBridge && window.MultiplayerBridge.active && !fromNetwork) {
+        window.MultiplayerBridge.broadcastGameAction('relay', id);
+      }
+      if (gameState.echoRelayStep === echoRelayOrder.length) {
+        gameState.echoRelayComplete = true;
+        gameState.gold += 150;
+        dom.gameStory.textContent = 'The lost fleet’s route is restored. +150 gold • The Echo Relay story is complete.';
+        showToast(`${relay.detail.log} The fleet’s route is restored — +150 gold.`);
+        updateGameHud(true);
+      } else {
+        const next = echoRelayDetails[echoRelayOrder[gameState.echoRelayStep]].title;
+        dom.gameStory.textContent = `${relay.detail.log} Relay ${gameState.echoRelayStep}/3 lit. Seek the ${next} glyph next.`;
+        showToast(`${relay.detail.title} Echo Relay synchronized. Find the ${next} glyph.`);
+      }
+    }
+
+    function nearestEchoRelay(maxDistance) {
+      let nearest = null;
+      let distance = maxDistance;
+      gameState.echoRelays.forEach((relay) => {
+        if (relay.active) return;
+        const nextDistance = Math.hypot(relay.root.position.x - state.shipX, relay.root.position.z - state.shipZ);
+        if (nextDistance < distance) {
+          nearest = relay;
+          distance = nextDistance;
+        }
+      });
+      return nearest ? { relay: nearest, distance } : null;
     }
 
     function replaceRaiderShipVisual(enemy) {
@@ -7143,7 +7694,14 @@
     function firePlayerBroadside() {
       if (gameState.over || gameState.fireCooldown > 0) return;
       if (gameState.vehicleType === 'foot') {
-        showToast('Enter a vehicle to use its weapons.');
+        if (!window.MultiplayerBridge || !window.MultiplayerBridge.active) {
+          showToast('Sparring is available when another captain joins your crew.');
+          return;
+        }
+        gameState.fireCooldown = 0.55;
+        window.MultiplayerBridge.broadcastGameAction('swing');
+        captainWalkArms[1].rotation.x = -1.2;
+        showToast('You throw a sparring jab. Get close and face your crewmate.');
         return;
       }
       const rightX = Math.cos(state.shipHeadingRad);
@@ -7268,6 +7826,7 @@
       dom.gameObjective.textContent = gameState.nextWaveTimer > 0
         ? `Waters clear • Next wave in ${Math.ceil(gameState.nextWaveTimer)}s`
         : `Sink the raiders • Wave ${gameState.wave}${gameState.wave % 5 === 0 ? ' • Boss wave' : ''}`;
+      dom.gameFireBtn.textContent = `${gameState.vehicleType === 'foot' ? 'Spar' : 'Broadside'} [${formatKeyCode(keyBindings.fire)}]`;
 
       let nearest = null;
       let nearestDistance = Infinity;
@@ -7297,7 +7856,7 @@
       dom.gameUpgradeBtn.textContent = `Cannon [${formatKeyCode(keyBindings.upgrade)}] · ${upgradeCost}`;
       dom.gameUpgradeBtn.disabled = gameState.gold < upgradeCost || gameState.over;
       dom.gameUpgradeBtn.classList.toggle('opacity-45', dom.gameUpgradeBtn.disabled);
-      dom.gameFireBtn.disabled = gameState.over || gameState.fireCooldown > 0 || gameState.vehicleType === 'foot';
+      dom.gameFireBtn.disabled = gameState.over || gameState.fireCooldown > 0;
       dom.gameFireBtn.classList.toggle('opacity-45', dom.gameFireBtn.disabled);
     }
 
@@ -7322,6 +7881,7 @@
       gameState.over = false;
       gameState.nextWaveTimer = 0;
       gameState.fireCooldown = 0;
+      resetEchoRelays();
       resetPlayerToHarbor();
       dom.gameOverOverlay.classList.add('hidden');
       dom.gameOverOverlay.classList.remove('flex');
@@ -7480,7 +8040,7 @@
         occupiedVehicle.x = state.shipX;
         occupiedVehicle.z = state.shipZ;
         occupiedVehicle.heading = state.shipHeadingRad;
-        const ground = sampleLandHeight(state.shipX, state.shipZ);
+        const ground = walkSurfaceHeight(state.shipX, state.shipZ);
         occupiedVehicle.root.position.set(state.shipX, occupiedVehicle.type === 'boat' ? 0.15 : (ground || 0) + 0.12, state.shipZ);
         occupiedVehicle.root.rotation.y = state.shipHeadingRad;
         occupiedVehicle.root.visible = true;
@@ -7522,6 +8082,10 @@
         { x: 110, z: -302, radius: 15 },
         { x: 572, z: 28, radius: 21 },
         { x: 316, z: 328, radius: 17 },
+        { x: -390, z: -250, radius: 66 },
+        { x: 710, z: -280, radius: 76 },
+        { x: 750, z: 280, radius: 60 },
+        { x: 260, z: 585, radius: 68 },
         { x: landCenterX, z: 0, radius: landRadius },
       ];
       createMainlandAndCity();
@@ -7529,10 +8093,19 @@
       createGameIsland(110, -302, 15, 2.2);
       createGameIsland(572, 28, 21, 0.8);
       createGameIsland(316, 328, 17, 2.9);
+      createGameIsland(-390, -250, 66, 1.1);
+      createGameIsland(710, -280, 76, 2.5);
+      createGameIsland(750, 280, 60, 0.6);
+      createGameIsland(260, 585, 68, 3.2);
+      createEchoRelay('tide', 110, -302);
+      createEchoRelay('gale', -378, -255);
+      createEchoRelay('ember', 742, 292);
       createParkedVehicle('boat', 12, 0, Math.PI / 2);
       createParkedVehicle('car', 83, 8, 0);
       createParkedVehicle('tank', 104, -17, 0);
       createParkedVehicle('plane', 127, 24, Math.PI / 2);
+      createParkedVehicle('car', 705, -275, Math.PI / 3);
+      createParkedVehicle('tank', 738, 279, -Math.PI / 2);
       loadBundledWorldModels();
       resetPlayerToHarbor();
       spawnRaiderWave();
@@ -7589,9 +8162,21 @@
 
       if (e.code === keyBindings.interact && !e.repeat) {
         if (gameState.vehicleType === 'foot') {
+          const relay = nearestEchoRelay(5);
           const nearby = nearestParkedVehicle(14);
-          if (nearby) enterParkedVehicle(nearby.vehicle);
-          else showToast('Move closer to a parked vehicle to enter it.');
+          if (relay) {
+            activateEchoRelay(relay.relay.id, false);
+          } else if (nearby) {
+            enterParkedVehicle(nearby.vehicle);
+          } else {
+            const crewMember = nearestRemotePlayer(4);
+            if (crewMember && window.MultiplayerBridge.active) {
+              window.MultiplayerBridge.broadcastGameAction('salute');
+              showToast(`You greet ${crewMember.data.name || 'your crewmate'}.`);
+            } else {
+              showToast('Move closer to a parked vehicle or crewmate to interact.');
+            }
+          }
         } else {
           exitCurrentVehicle();
         }
@@ -7696,6 +8281,11 @@
       updateShipLanterns(state.elapsedTime);
       updateAdaptiveResolution(dt);
       updateRemoteMultiplayerShips(dt);
+      gameState.echoRelays.forEach((relay) => {
+        relay.rune.rotation.y += dt * (relay.active ? 0.9 : 0.45);
+        relay.rune.position.y = 3.85 + Math.sin(state.elapsedTime * 1.4 + relay.root.position.x) * 0.12;
+        relay.ring.rotation.z += dt * (relay.active ? 0.7 : 0.28);
+      });
       updateSplashParticles(dt);
       updateStormRain(dt);
       updateGameCombat(dt);

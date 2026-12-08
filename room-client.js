@@ -7,6 +7,29 @@
     { urls: 'stun:stun.services.mozilla.com:3478' },
   ];
 
+  function cleanAppearance(value) {
+    const result = {
+      body: 'masculine',
+      hair: 'short',
+      accessory: 'none',
+      skin: '#f1c27d',
+      coat: '#1e3a5f',
+      hairColor: '#38251a',
+    };
+    if (!value || typeof value !== 'object') return result;
+    if (['masculine', 'feminine'].includes(value.body)) result.body = value.body;
+    if (['short', 'long', 'curly', 'bald'].includes(value.hair)) result.hair = value.hair;
+    if (['none', 'cap', 'glasses', 'scarf'].includes(value.accessory)) result.accessory = value.accessory;
+    ['skin', 'coat', 'hairColor'].forEach((key) => {
+      if (typeof value[key] === 'string' && /^#[0-9a-f]{6}$/i.test(value[key])) result[key] = value[key];
+    });
+    return result;
+  }
+
+  function isAllowedGameAction(action, relay) {
+    return ['swing', 'salute'].includes(action) || (action === 'relay' && ['tide', 'gale', 'ember'].includes(relay));
+  }
+
   function makeId() {
     return Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
   }
@@ -14,11 +37,12 @@
   function cleanState(value) {
     const result = {};
     if (!value || typeof value !== 'object') return result;
-    ['x', 'y', 'z', 'heading', 'pitch', 'roll', 'speed', 'waterline'].forEach((key) => {
+    ['x', 'y', 'z', 'heading', 'pitch', 'roll', 'speed', 'waterline', 'health'].forEach((key) => {
       const number = value[key];
       if (typeof number === 'number' && Number.isFinite(number)) result[key] = Math.max(-1000000, Math.min(1000000, number));
     });
     if (allowedVehicles.includes(value.vehicle)) result.vehicle = value.vehicle;
+    result.appearance = cleanAppearance(value.appearance);
     return result;
   }
 
@@ -140,7 +164,7 @@
         this.name = options.name || 'Captain';
         this.color = options.color || '#38bdf8';
         this.password = options.password || '';
-        this.latestState = { x: 0, y: 0, z: 0, heading: 0, vehicle: 'boat' };
+        this.latestState = { x: 0, y: 0, z: 0, heading: 0, vehicle: 'boat', appearance: cleanAppearance(options.appearance) };
         this._emit('mp-peers-updated');
         this._status('Hosting room. Create an invite for each guest.');
       }
@@ -326,6 +350,7 @@
           password: context.password,
           name: this.name,
           color: this.color,
+          appearance: this.latestState.appearance,
         });
       };
       channel.onmessage = (event) => {
@@ -373,8 +398,8 @@
         context.authenticated = true;
         context.name = typeof packet.name === 'string' ? packet.name.slice(0, 22) : 'Captain';
         context.color = /^#[0-9a-f]{6}$/i.test(packet.color || '') ? packet.color : '#38bdf8';
-        context.state = {};
-        const player = { id: context.id, name: context.name, color: context.color };
+        context.state = { appearance: cleanAppearance(packet.appearance) };
+        const player = { id: context.id, ...context.state, name: context.name, color: context.color };
         this.peers.set(context.id, player);
         this._send(context.channel, {
           type: 'welcome',
@@ -403,10 +428,22 @@
       } else if (packet.type === 'profile') {
         context.name = typeof packet.name === 'string' ? packet.name.slice(0, 22) : context.name;
         context.color = /^#[0-9a-f]{6}$/i.test(packet.color || '') ? packet.color : context.color;
+        context.state.appearance = cleanAppearance(packet.appearance);
         const player = { id: context.id, ...context.state, name: context.name, color: context.color };
         this.peers.set(context.id, player);
         this._broadcast({ type: 'peer_state', player }, context.id);
         this._schedulePeerUpdate();
+      } else if (packet.type === 'action' && isAllowedGameAction(packet.action, packet.relay)) {
+        const player = {
+          id: context.id,
+          ...context.state,
+          name: context.name,
+          color: context.color,
+          action: packet.action,
+          relay: packet.action === 'relay' ? packet.relay : undefined,
+        };
+        this._broadcast({ type: 'peer_action', player }, context.id);
+        this._emit('mp-action', { player });
       }
     },
 
@@ -439,6 +476,18 @@
         this._emit('mp-peers-updated');
       } else if (packet.type === 'chat' && packet.message) {
         this._receiveChat(packet.message);
+      } else if (packet.type === 'peer_action' && packet.player &&
+          typeof packet.player.id === 'string' &&
+          isAllowedGameAction(packet.player.action, packet.player.relay)) {
+        const player = {
+          id: packet.player.id,
+          ...cleanState(packet.player),
+          name: typeof packet.player.name === 'string' ? packet.player.name.slice(0, 22) : 'Captain',
+          color: /^#[0-9a-f]{6}$/i.test(packet.player.color || '') ? packet.player.color : '#38bdf8',
+          action: packet.player.action,
+          relay: packet.player.action === 'relay' ? packet.player.relay : undefined,
+        };
+        this._emit('mp-action', { player });
       }
     },
 
@@ -483,6 +532,16 @@
       }
     },
 
+    broadcastGameAction(action, relay) {
+      if (!this.active || !isAllowedGameAction(action, relay)) return;
+      const player = { ...this._localPlayer(), action, relay: action === 'relay' ? relay : undefined };
+      if (this.isHost) {
+        this._broadcast({ type: 'peer_action', player });
+      } else if (this.guestConnection) {
+        this._send(this.guestConnection.channel, { type: 'action', action, relay });
+      }
+    },
+
     sendChatMessage(captainName, color, text) {
       const cleanMessage = typeof text === 'string' ? text.trim().slice(0, 140) : '';
       if (!cleanMessage || !this.active) return;
@@ -498,13 +557,19 @@
       }
     },
 
-    updateProfile(name, color) {
+    updateProfile(name, color, appearance) {
       this.name = typeof name === 'string' ? name.slice(0, 22) : this.name;
       this.color = /^#[0-9a-f]{6}$/i.test(color || '') ? color : this.color;
+      this.latestState.appearance = cleanAppearance(appearance);
       if (this.isHost && this.active) {
         this._broadcast({ type: 'peer_state', player: this._localPlayer() });
       } else if (this.active && this.guestConnection) {
-        this._send(this.guestConnection.channel, { type: 'profile', name: this.name, color: this.color });
+        this._send(this.guestConnection.channel, {
+          type: 'profile',
+          name: this.name,
+          color: this.color,
+          appearance: this.latestState.appearance,
+        });
       }
     },
 
