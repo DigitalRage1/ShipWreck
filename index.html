@@ -850,6 +850,16 @@
       shipPitchRad: 0,
       shipRollRad: 0,
       vehicleDriftAngle: 0,
+      tankTurretYaw: 0,
+      tankGunElevation: 0.08,
+      flight: {
+        throttle: 0.28,
+        pitch: 0,
+        pitchRate: 0,
+        roll: 0,
+        verticalSpeed: 0,
+        stalled: false,
+      },
       shipHeaveY: 0,
       prevBowRelSubmersion: 0,
 
@@ -925,13 +935,13 @@
       { id: 'moveBackward', label: 'Move backward', defaultCode: 'KeyS', alternates: ['ArrowDown'] },
       { id: 'moveLeft', label: 'Move left / steer left', defaultCode: 'KeyA', alternates: ['ArrowLeft'] },
       { id: 'moveRight', label: 'Move right / steer right', defaultCode: 'KeyD', alternates: ['ArrowRight'] },
-      { id: 'sprint', label: 'Sprint / drift / plane descend', defaultCode: 'ShiftLeft', alternates: ['ShiftRight'] },
-      { id: 'gearUp', label: 'Shift up a gear', defaultCode: 'KeyQ', alternates: [] },
-      { id: 'gearDown', label: 'Shift down a gear', defaultCode: 'KeyZ', alternates: [] },
-      { id: 'jump', label: 'Jump / plane climb', defaultCode: 'Space', alternates: [] },
+      { id: 'sprint', label: 'Sprint / car drift', defaultCode: 'ShiftLeft', alternates: ['ShiftRight'] },
+      { id: 'gearUp', label: 'Shift car up a gear', defaultCode: 'KeyQ', alternates: [] },
+      { id: 'gearDown', label: 'Shift car down a gear', defaultCode: 'KeyZ', alternates: [] },
+      { id: 'jump', label: 'Jump', defaultCode: 'Space', alternates: [] },
       { id: 'interact', label: 'Enter / leave vehicle', defaultCode: 'KeyE', alternates: [] },
-      { id: 'fire', label: 'Fire cannons / spar', defaultCode: 'KeyF', alternates: [] },
-      { id: 'repair', label: 'Repair hull', defaultCode: 'KeyR', alternates: [] },
+      { id: 'fire', label: 'Fire ship / car weapon or spar', defaultCode: 'KeyF', alternates: [] },
+      { id: 'repair', label: 'Repair hull (except tank)', defaultCode: 'KeyR', alternates: [] },
       { id: 'upgrade', label: 'Upgrade cannons', defaultCode: 'KeyU', alternates: [] },
       { id: 'boardBoat', label: 'Enter nearby boat', defaultCode: 'Digit1', alternates: [] },
       { id: 'boardCar', label: 'Enter nearby car', defaultCode: 'Digit2', alternates: [] },
@@ -942,7 +952,30 @@
       { id: 'toggleFpv', label: 'Toggle helm FPV', defaultCode: 'KeyV', alternates: [] },
       { id: 'toggleHud', label: 'Hide / show HUD', defaultCode: 'KeyH', alternates: [] },
       { id: 'deckCrouch', label: 'Crouch while on deck', defaultCode: 'ControlLeft', alternates: ['ControlRight'] },
+      { id: 'vehicleThrottleUp', label: 'Plane throttle up', defaultCode: 'ShiftLeft', alternates: ['ShiftRight'], allowDuplicateWith: ['sprint'] },
+      { id: 'vehicleThrottleDown', label: 'Plane throttle down', defaultCode: 'ControlLeft', alternates: ['ControlRight'], allowDuplicateWith: ['deckCrouch'] },
+      { id: 'vehicleAimLeft', label: 'Tank turret / plane rudder left', defaultCode: 'KeyQ', alternates: [], allowDuplicateWith: ['gearUp'] },
+      { id: 'vehicleAimRight', label: 'Tank turret / plane rudder right', defaultCode: 'KeyE', alternates: [], allowDuplicateWith: ['interact'] },
+      { id: 'vehicleElevationUp', label: 'Raise tank gun', defaultCode: 'KeyR', alternates: [], allowDuplicateWith: ['repair'] },
+      { id: 'vehicleElevationDown', label: 'Lower tank gun', defaultCode: 'KeyF', alternates: [], allowDuplicateWith: ['fire'] },
+      { id: 'vehicleFire', label: 'Fire tank / plane weapon', defaultCode: 'Space', alternates: [], allowDuplicateWith: ['jump'] },
+      { id: 'vehicleExit', label: 'Leave tank / plane', defaultCode: 'KeyX', alternates: [] },
     ];
+    const keyBindingDefinitionById = Object.create(null);
+    keyBindingDefinitions.forEach((definition) => {
+      keyBindingDefinitionById[definition.id] = definition;
+    });
+    function keyBindingsMayShare(left, right) {
+      return (left.allowDuplicateWith && left.allowDuplicateWith.includes(right.id)) ||
+        (right.allowDuplicateWith && right.allowDuplicateWith.includes(left.id));
+    }
+    function keyBindingDefinitionsConflict(left, right, candidateCode) {
+      if (!left || !right || keyBindingsMayShare(left, right)) return false;
+      const leftCode = candidateCode || keyBindings[left.id];
+      return leftCode === keyBindings[right.id] ||
+        right.alternates.includes(leftCode) ||
+        left.alternates.includes(keyBindings[right.id]);
+    }
     function isBindableKeyCode(code) {
       return typeof code === 'string' && (
         /^Key[A-Z]$/.test(code) ||
@@ -975,9 +1008,11 @@
           for (let j = i + 1; j < keyBindingDefinitions.length; j++) {
             const left = keyBindingDefinitions[i];
             const right = keyBindingDefinitions[j];
-            const conflict = bindings[left.id] === bindings[right.id] ||
+            const conflict = !keyBindingsMayShare(left, right) && (
+              bindings[left.id] === bindings[right.id] ||
               left.alternates.includes(bindings[right.id]) ||
-              right.alternates.includes(bindings[left.id]);
+              right.alternates.includes(bindings[left.id])
+            );
             if (conflict) {
               bindings[left.id] = left.defaultCode;
               bindings[right.id] = right.defaultCode;
@@ -991,7 +1026,7 @@
     })();
 
     function isActionPressed(action) {
-      const definition = keyBindingDefinitions.find((item) => item.id === action);
+      const definition = keyBindingDefinitionById[action];
       return Boolean(definition && (
         keysPressed[keyBindings[action]] ||
         definition.alternates.some((code) => keysPressed[code])
@@ -1243,16 +1278,25 @@
         dom.bottomControlHint.textContent = `${key('moveForward')}/${key('moveBackward')}: Trim • ${key('moveLeft')}/${key('moveRight')}: Steer • ${key('fire')}: Fire • ${key('interact')}: Leave`;
       } else if (gameState.vehicleType === 'plane') {
         dom.fpvHint.textContent = 'Drag to look • vertical drag to tilt';
-        dom.bottomControlHint.textContent = `${key('moveForward')}/${key('moveBackward')}: Throttle • ${key('moveLeft')}/${key('moveRight')}: Steer • ${key('jump')}/${key('sprint')}: Altitude • ${key('interact')}: Leave`;
+        dom.bottomControlHint.textContent = `${key('moveForward')}/${key('moveBackward')}: Nose down/up • ${key('moveLeft')}/${key('moveRight')}: Roll • ${key('vehicleAimLeft')}/${key('vehicleAimRight')}: Rudder • ${key('vehicleThrottleUp')}/${key('vehicleThrottleDown')}: Throttle • ${key('vehicleFire')}: Fire • ${key('vehicleExit')}: Leave`;
+      } else if (gameState.vehicleType === 'tank') {
+        dom.fpvHint.textContent = 'W / S drive • A / D steer';
+        dom.bottomControlHint.textContent = `${key('moveForward')}/${key('moveBackward')}: Drive • ${key('moveLeft')}/${key('moveRight')}: Steer • ${key('vehicleAimLeft')}/${key('vehicleAimRight')}: Turret • ${key('vehicleElevationUp')}/${key('vehicleElevationDown')}: Gun • ${key('vehicleFire')}: Fire • ${key('vehicleExit')}: Leave`;
       } else {
         dom.fpvHint.textContent = 'Drag to look • vertical drag to tilt';
         const driftHint = gameState.vehicleType === 'car' ? ` • ${key('sprint')}: Drift` : '';
-        const gearHint = ` • ${key('gearDown')}/${key('gearUp')}: Gear`;
+        const gearHint = gameState.vehicleType === 'car' ? ` • ${key('gearDown')}/${key('gearUp')}: Gear` : '';
         dom.bottomControlHint.textContent = `${key('moveForward')}/${key('moveBackward')}: Drive • ${key('moveLeft')}/${key('moveRight')}: Steer${driftHint}${gearHint} • ${key('interact')}: Leave`;
       }
 
-      dom.vehicleInteractionKey.textContent = key('interact');
-      dom.gameFireBtn.textContent = `${gameState.vehicleType === 'foot' ? 'Spar' : 'Broadside'} [${key('fire')}]`;
+      const fireAction = ['tank', 'plane'].includes(gameState.vehicleType) ? 'vehicleFire' : 'fire';
+      const fireLabel = gameState.vehicleType === 'foot' ? 'Spar'
+        : gameState.vehicleType === 'tank' ? 'Tank gun'
+          : gameState.vehicleType === 'plane' ? 'Plane gun' : 'Broadside';
+      dom.vehicleInteractionKey.textContent = ['tank', 'plane'].includes(gameState.vehicleType)
+        ? key('vehicleExit')
+        : key('interact');
+      dom.gameFireBtn.textContent = `${fireLabel} [${key(fireAction)}]`;
       document.getElementById('camera-controls-label').textContent = `Cam [${key('cycleCamera')}]`;
       document.getElementById('walk-camera-mode-btn').textContent = `Walk Deck [${key('toggleDeckWalk')}]`;
       document.querySelectorAll('.vehicle-btn').forEach((button) => {
@@ -3183,6 +3227,7 @@
     scene.add(splashPoints);
 
     let splashCursor = 0;
+    let activeSplashCount = 0;
     function emitBowSplashBurst(worldX, worldY, worldZ, sideSign, intensity) {
       const budget = QUALITY_TIERS[state.qualityTier].splashBudget;
       const count = Math.min(Math.floor(3 + intensity * 14), 24);
@@ -3195,6 +3240,7 @@
         const p = splashPool[splashCursor];
         splashCursor = (splashCursor + 1) % budget;
 
+        if (!p.active) activeSplashCount++;
         p.active = true;
         p.age = 0;
         p.maxAge = 0.65 + Math.random() * 0.75;
@@ -3214,12 +3260,14 @@
     }
 
     function updateSplashParticles(dt) {
+      if (activeSplashCount === 0) return;
       for (let i = 0; i < SPLASH_COUNT; i++) {
         const p = splashPool[i];
         if (!p.active) continue;
         p.age += dt;
         if (p.age >= p.maxAge) {
           p.active = false;
+          activeSplashCount--;
           splashPositions[i * 3 + 1] = -999;
           splashAlphas[i] = 0;
           continue;
@@ -5219,7 +5267,7 @@
     }
 
     function updateDeckWalkPhysics(dt) {
-      if (gameState.vehicleType === 'foot') return;
+      if (gameState.vehicleType !== 'boat') return;
       const isWalking = state.cameraMode === 'walk';
       captainAvatar.visible = !isWalking;
       if (!walkMap.ready) {
@@ -5370,7 +5418,7 @@
     }
 
     function changeGroundGear(direction) {
-      if (!occupiedVehicle || !['car', 'tank'].includes(gameState.vehicleType)) return;
+      if (!occupiedVehicle || gameState.vehicleType !== 'car') return;
       const currentGear = occupiedVehicle.gear || 1;
       const nextGear = THREE.MathUtils.clamp(currentGear + direction, 1, 4);
       if (nextGear === currentGear) return;
@@ -5378,16 +5426,114 @@
       showToast(`${gameState.vehicleType} gear ${nextGear}/4`);
     }
 
+    function updatePlaneFlight(dt) {
+      const flight = state.flight;
+      const sampledGround = walkSurfaceHeight(state.shipX, state.shipZ);
+      const ground = sampledGround === null ? 0 : sampledGround;
+      const floor = ground + 8;
+      const onGround = landVehicleRoot.position.y <= floor + 0.025 && flight.verticalSpeed <= 0.1;
+      const pitchInput = Number(isActionPressed('moveBackward')) - Number(isActionPressed('moveForward'));
+      const rollInput = Number(isActionPressed('moveLeft')) - Number(isActionPressed('moveRight'));
+      const rudderInput = Number(isActionPressed('vehicleAimRight')) - Number(isActionPressed('vehicleAimLeft'));
+      const throttleInput = Number(isActionPressed('vehicleThrottleUp')) - Number(isActionPressed('vehicleThrottleDown'));
+      const speed = Math.max(0, state.shipSpeedKnots * 0.51444);
+
+      flight.throttle = THREE.MathUtils.clamp(flight.throttle + throttleInput * 0.5 * dt, 0, 1);
+      flight.pitchRate += (pitchInput * 0.52 - flight.pitchRate) * Math.min(dt * 4.5, 1);
+      flight.pitch = THREE.MathUtils.clamp(flight.pitch + flight.pitchRate * dt, -0.5, 0.62);
+      const targetRoll = rollInput * 0.72;
+      flight.roll += (targetRoll - flight.roll) * Math.min(dt * (rollInput ? 2.8 : 1.15), 1);
+
+      const acceleration = flight.throttle * 18 - speed * 0.08 - speed * speed * 0.00155;
+      const wheelBrake = onGround && throttleInput < 0 && flight.throttle <= 0.02 ? 7.5 * dt : 0;
+      const nextSpeed = Math.max(0, speed + acceleration * dt - wheelBrake);
+      state.shipSpeedKnots = Math.min(nextSpeed / 0.51444, 170);
+
+      const flightPathAngle = Math.atan2(flight.verticalSpeed, Math.max(speed, 2));
+      const angleOfAttack = flight.pitch - flightPathAngle;
+      const stalled = !onGround && (speed < 23.5 || angleOfAttack > 0.34);
+      const liftFade = angleOfAttack > 0.25
+        ? THREE.MathUtils.clamp(1 - (angleOfAttack - 0.25) * 2.2, 0.18, 1)
+        : 1;
+      const liftRatio = (speed / 32) ** 2
+        * THREE.MathUtils.clamp(0.78 + flight.pitch * 1.65, 0.18, 1.8)
+        * liftFade;
+      const canTakeOff = onGround && speed > 27 && flight.pitch > 0.08 && liftRatio > 1.02;
+
+      if (onGround && !canTakeOff) {
+        landVehicleRoot.position.y = floor;
+        flight.verticalSpeed = 0;
+      } else {
+        const verticalAcceleration = liftRatio * 9.81 * Math.cos(flight.roll) - 9.81
+          - flight.verticalSpeed * 0.24;
+        flight.verticalSpeed = THREE.MathUtils.clamp(flight.verticalSpeed + verticalAcceleration * dt, -22, 32);
+        landVehicleRoot.position.y += flight.verticalSpeed * dt;
+        if (landVehicleRoot.position.y <= floor && flight.verticalSpeed <= 0) {
+          landVehicleRoot.position.y = floor;
+          flight.verticalSpeed = 0;
+        }
+      }
+
+      if (stalled !== flight.stalled) {
+        flight.stalled = stalled;
+        showToast(stalled ? 'STALL WARNING — lower the nose or add power.' : 'Airspeed recovered.');
+      }
+
+      const speedForTurn = Math.max(speed, 12);
+      const bankTurnRate = -9.81 * Math.tan(flight.roll) / speedForTurn;
+      state.shipHeadingRad = (state.shipHeadingRad + (bankTurnRate + rudderInput * 0.18) * dt + Math.PI * 2) % (Math.PI * 2);
+      const pitchCos = Math.cos(flight.pitch);
+      state.shipX += Math.sin(state.shipHeadingRad) * pitchCos * speed * dt;
+      state.shipZ += Math.cos(state.shipHeadingRad) * pitchCos * speed * dt;
+      state.shipPitchRad = -flight.pitch;
+      state.shipRollRad = flight.roll;
+      state.waterlineOffset = landVehicleRoot.position.y;
+      landVehicleRoot.position.x = state.shipX;
+      landVehicleRoot.position.z = state.shipZ;
+      landVehicleRoot.rotation.set(state.shipPitchRad, state.shipHeadingRad, state.shipRollRad, 'YXZ');
+
+      oceanMesh.position.set(state.shipX, 0, state.shipZ);
+      skyDome.position.set(state.shipX, 0, state.shipZ);
+      oceanUniforms.uShipPos.value.set(state.shipX, state.shipZ, state.shipHeadingRad, state.shipSpeedKnots);
+      dom.hudSpeed.textContent = `${Math.round(state.shipSpeedKnots * 1.852)} km/h`;
+      dom.hudHeading.textContent = `${Math.round(THREE.MathUtils.radToDeg(state.shipHeadingRad) + 360) % 360}°`;
+      dom.hudPointLabel.textContent = 'Altitude';
+      dom.hudPointOfSail.textContent = `${Math.max(0, Math.round(landVehicleRoot.position.y - ground))} m`;
+      dom.hudHeelLabel.textContent = 'Bank';
+      dom.hudHeel.textContent = `${Math.round(THREE.MathUtils.radToDeg(flight.roll))}°`;
+
+      if (isActionPressed('vehicleFire')) firePlayerBroadside(true);
+    }
+
+    function updateTankWeaponControls(dt) {
+      const turretInput = Number(isActionPressed('vehicleAimRight')) - Number(isActionPressed('vehicleAimLeft'));
+      const elevationInput = Number(isActionPressed('vehicleElevationUp')) - Number(isActionPressed('vehicleElevationDown'));
+      state.tankTurretYaw = THREE.MathUtils.clamp(state.tankTurretYaw + turretInput * 0.9 * dt, -1.35, 1.35);
+      state.tankGunElevation = THREE.MathUtils.clamp(state.tankGunElevation + elevationInput * 0.55 * dt, -0.08, 0.62);
+      if (activeVehicleModel) {
+        const turret = activeVehicleModel.userData.tankTurretPivot;
+        const gun = activeVehicleModel.userData.tankGunPivot;
+        if (turret) turret.rotation.y = turret.userData.baseAimYaw + state.tankTurretYaw;
+        if (gun) gun.rotation.x = gun.userData.baseAimPitch - state.tankGunElevation;
+      }
+      if (isActionPressed('vehicleFire')) firePlayerBroadside(true);
+    }
+
     function updateGroundVehicle(dt) {
       const type = gameState.vehicleType;
+      if (type === 'plane') {
+        updatePlaneFlight(dt);
+        return;
+      }
+      if (type === 'tank') updateTankWeaponControls(dt);
       const throttle = Number(isActionPressed('moveForward')) - Number(isActionPressed('moveBackward'));
       const steering = Number(isActionPressed('moveLeft')) - Number(isActionPressed('moveRight'));
-      const isGearedVehicle = type === 'car' || type === 'tank';
+      const isGearedVehicle = type === 'car';
       const gear = isGearedVehicle && occupiedVehicle ? occupiedVehicle.gear || 1 : 1;
-      const maxSpeed = type === 'plane' ? 120 : type === 'tank' ? 22 : 38;
-      const gearRatios = type === 'tank' ? [0.38, 0.58, 0.8, 1] : [0.28, 0.52, 0.76, 1];
+      const maxSpeed = type === 'tank' ? 22 : 38;
+      const gearRatios = [0.28, 0.52, 0.76, 1];
       const forwardSpeedLimit = isGearedVehicle ? maxSpeed * gearRatios[gear - 1] : maxSpeed;
-      const acceleration = type === 'plane' ? 48 : type === 'tank' ? 18 : 32;
+      const acceleration = type === 'tank' ? 18 : 32;
       const gearTorque = !isGearedVehicle ? 1 : gear === 1 ? 1.3 : gear === 2 ? 1.08 : gear === 3 ? 0.92 : 0.78;
       const drifting = type === 'car' && isActionPressed('sprint');
       if (throttle > 0 && state.shipSpeedKnots >= forwardSpeedLimit) {
@@ -5409,14 +5555,14 @@
       const travelHeading = state.shipHeadingRad + (type === 'car' ? state.vehicleDriftAngle : 0);
       const nextX = state.shipX + Math.sin(travelHeading) * speedMetersPerSecond * dt;
       const nextZ = state.shipZ + Math.cos(travelHeading) * speedMetersPerSecond * dt;
-      let blocked = type !== 'plane' && walkSurfaceHeight(nextX, nextZ) === null;
-      if (type !== 'plane' && !blocked) {
+      let blocked = walkSurfaceHeight(nextX, nextZ) === null;
+      if (!blocked) {
         blocked = cityBuildingBounds.some((building) =>
           Math.abs(nextX - building.x) < building.halfX + 1.8 &&
           Math.abs(nextZ - building.z) < building.halfZ + 2.8
         );
       }
-      if (type === 'plane' || !blocked) {
+      if (!blocked) {
         state.shipX = nextX;
         state.shipZ = nextZ;
       } else {
@@ -5424,17 +5570,8 @@
       }
 
       const ground = walkSurfaceHeight(state.shipX, state.shipZ) || 0;
-      const floor = ground + (type === 'plane' ? 8 : 0.12);
-      if (type === 'plane') {
-        const climb = Number(isActionPressed('jump')) - Number(isActionPressed('sprint'));
-        landVehicleRoot.position.y = THREE.MathUtils.clamp(
-          landVehicleRoot.position.y + climb * 22 * dt,
-          floor,
-          125
-        );
-      } else {
-        landVehicleRoot.position.y += (floor - landVehicleRoot.position.y) * Math.min(dt * 8, 1);
-      }
+      const floor = ground + 0.12;
+      landVehicleRoot.position.y += (floor - landVehicleRoot.position.y) * Math.min(dt * 8, 1);
       state.waterlineOffset = landVehicleRoot.position.y;
       landVehicleRoot.position.x = state.shipX;
       landVehicleRoot.position.z = state.shipZ;
@@ -5445,12 +5582,12 @@
       oceanUniforms.uShipPos.value.set(state.shipX, state.shipZ, state.shipHeadingRad, state.shipSpeedKnots);
       dom.hudSpeed.textContent = `${Math.round(Math.abs(state.shipSpeedKnots) * 1.852)} km/h`;
       dom.hudHeading.textContent = `${Math.round(THREE.MathUtils.radToDeg(state.shipHeadingRad) + 360) % 360}°`;
-      dom.hudPointLabel.textContent = type === 'plane' ? 'Altitude' : 'Vehicle';
-      dom.hudPointOfSail.textContent = type === 'plane'
-        ? `${Math.max(0, Math.round(landVehicleRoot.position.y - ground))} m`
-        : type[0].toUpperCase() + type.slice(1);
-      dom.hudHeelLabel.textContent = isGearedVehicle ? 'Gear' : 'Mode';
-      dom.hudHeel.textContent = isGearedVehicle ? `${gear}/4` : type === 'plane' ? 'Airborne' : 'Land';
+      dom.hudPointLabel.textContent = 'Vehicle';
+      dom.hudPointOfSail.textContent = type[0].toUpperCase() + type.slice(1);
+      dom.hudHeelLabel.textContent = type === 'tank' ? 'Turret' : isGearedVehicle ? 'Gear' : 'Mode';
+      dom.hudHeel.textContent = type === 'tank'
+        ? `${Math.round(THREE.MathUtils.radToDeg(state.tankTurretYaw))}°`
+        : isGearedVehicle ? `${gear}/4` : 'Land';
       state.shipPitchRad = 0;
       state.shipRollRad = 0;
     }
@@ -5810,13 +5947,20 @@
       btn.addEventListener('click', () => applyCameraAnglePreset(btn.dataset.cam));
     });
 
+    const activeCameraTargetScratch = new THREE.Vector3();
+    const activeCameraDesiredScratch = new THREE.Vector3();
+    const activeCameraLookScratch = new THREE.Vector3();
+    const activeCameraEyeScratch = new THREE.Vector3();
+    const activeCameraDirectionScratch = new THREE.Vector3();
+    const activeCameraOrientationScratch = new THREE.Quaternion();
+    const activeCameraEulerScratch = new THREE.Euler();
     function updateActiveCamera(dt) {
       const shipDeltaX = state.shipX - prevShipPos.x;
       const shipDeltaZ = state.shipZ - prevShipPos.z;
       prevShipPos.set(state.shipX, 0, state.shipZ);
 
       if (gameState.vehicleType === 'foot') {
-        const target = new THREE.Vector3(state.shipX, state.waterlineOffset + 1.05, state.shipZ);
+        const target = activeCameraTargetScratch.set(state.shipX, state.waterlineOffset + 1.05, state.shipZ);
         if (state.cameraMode === 'orbit') {
           camera.position.x += shipDeltaX;
           camera.position.z += shipDeltaZ;
@@ -5826,7 +5970,7 @@
         }
         const yaw = state.walkYawOffset;
         const distance = 8.5;
-        const desired = new THREE.Vector3(
+        const desired = activeCameraDesiredScratch.set(
           state.shipX - Math.sin(yaw) * distance,
           state.waterlineOffset + 4.1,
           state.shipZ - Math.cos(yaw) * distance
@@ -5834,17 +5978,17 @@
         chaseCurrentPos.lerp(desired, Math.min(dt * 5, 1));
         camera.position.copy(chaseCurrentPos);
         const pitch = state.chasePitchOffset;
-        const lookDirection = new THREE.Vector3(
+        const lookDirection = activeCameraDirectionScratch.set(
           Math.sin(yaw) * Math.cos(pitch),
           -Math.sin(pitch),
           Math.cos(yaw) * Math.cos(pitch)
         );
-        camera.lookAt(camera.position.clone().addScaledVector(lookDirection, distance));
+        camera.lookAt(activeCameraLookScratch.copy(camera.position).addScaledVector(lookDirection, distance));
         return;
       }
 
       if (gameState.vehicleType !== 'boat') {
-        const target = new THREE.Vector3(state.shipX, landVehicleRoot.position.y + 1.2, state.shipZ);
+        const target = activeCameraTargetScratch.set(state.shipX, landVehicleRoot.position.y + 1.2, state.shipZ);
         if (state.cameraMode === 'orbit') {
           camera.position.x += shipDeltaX;
           camera.position.z += shipDeltaZ;
@@ -5857,18 +6001,18 @@
           const yaw = state.shipHeadingRad + state.chaseYawOffset;
           const chasePitch = Math.max(state.chasePitchOffset, 0.04);
           const horizontalDistance = Math.cos(chasePitch) * distance;
-          const desired = new THREE.Vector3(
+          const desired = activeCameraDesiredScratch.set(
             state.shipX - Math.sin(yaw) * horizontalDistance,
             landVehicleRoot.position.y + Math.sin(chasePitch) * distance + 2.2,
             state.shipZ - Math.cos(yaw) * horizontalDistance
           );
           chaseCurrentPos.lerp(desired, Math.min(dt * 4.5, 1));
           camera.position.copy(chaseCurrentPos);
-          camera.lookAt(
+          camera.lookAt(activeCameraLookScratch.set(
             state.shipX + Math.sin(state.shipHeadingRad) * 2.5,
             target.y,
             state.shipZ + Math.cos(state.shipHeadingRad) * 2.5
-          );
+          ));
         }
         return;
       }
@@ -5893,66 +6037,64 @@
         const horizDist = Math.cos(state.chasePitchOffset) * dist;
         const vertHeight = Math.sin(state.chasePitchOffset) * dist + state.waterlineOffset + 2.2;
 
-        const desiredPos = new THREE.Vector3(
+        const desiredPos = activeCameraDesiredScratch.set(
           state.shipX - Math.sin(totalYaw) * horizDist,
           Math.max(vertHeight, 1.2),
           state.shipZ - Math.cos(totalYaw) * horizDist
         );
         chaseCurrentPos.lerp(desiredPos, Math.min(dt * 4.5, 1.0));
         camera.position.copy(chaseCurrentPos);
-        camera.lookAt(
+        camera.lookAt(activeCameraLookScratch.set(
           state.shipX + Math.sin(state.shipHeadingRad) * 4.5,
           state.waterlineOffset + 2.4,
           state.shipZ + Math.cos(state.shipHeadingRad) * 4.5
-        );
+        ));
       } else if (state.cameraMode === 'walk') {
         // First-Person Free-Roam Deck Walking Camera riding on vessel pitch/roll
         vesselRoot.updateMatrixWorld(true);
         const bobOffset = (state.walkGrounded ? Math.sin(state.walkBobPhase) * 0.045 : 0) - walkCrouchAmount;
-        const localEye = new THREE.Vector3(state.walkLocalX, state.walkLocalY + state.walkEyeHeight + bobOffset, state.walkLocalZ);
-        const worldEye = localEye.applyMatrix4(vesselRoot.matrixWorld);
+        const worldEye = activeCameraEyeScratch.set(state.walkLocalX, state.walkLocalY + state.walkEyeHeight + bobOffset, state.walkLocalZ)
+          .applyMatrix4(vesselRoot.matrixWorld);
         camera.position.copy(worldEye);
 
-        const lookQuat = new THREE.Quaternion().setFromEuler(
-          new THREE.Euler(
-            state.shipPitchRad * 0.65 + state.walkPitchOffset,
-            state.shipHeadingRad + state.walkYawOffset,
-            state.shipRollRad * 0.45,
-            'YXZ'
-          )
+        activeCameraEulerScratch.set(
+          state.shipPitchRad * 0.65 + state.walkPitchOffset,
+          state.shipHeadingRad + state.walkYawOffset,
+          state.shipRollRad * 0.45,
+          'YXZ'
         );
-        const lookDir = new THREE.Vector3(0, 0, 1).applyQuaternion(lookQuat);
+        const lookQuat = activeCameraOrientationScratch.setFromEuler(activeCameraEulerScratch);
+        const lookDir = activeCameraDirectionScratch.set(0, 0, 1).applyQuaternion(lookQuat);
         camera.up.set(0, 1, 0);
-        camera.lookAt(worldEye.clone().add(lookDir));
+        camera.lookAt(activeCameraLookScratch.copy(worldEye).add(lookDir));
       } else if (state.cameraMode === 'fpv') {
         vesselRoot.updateMatrixWorld(true);
-        const localEye = new THREE.Vector3(0, state.walkEyeHeight + 1.45, -1.35);
-        const worldEye = localEye.applyMatrix4(vesselRoot.matrixWorld);
+        const worldEye = activeCameraEyeScratch.set(0, state.walkEyeHeight + 1.45, -1.35)
+          .applyMatrix4(vesselRoot.matrixWorld);
         camera.position.copy(worldEye);
 
-        const lookQuat = new THREE.Quaternion().setFromEuler(
-          new THREE.Euler(
-            state.shipPitchRad + state.fpvPitchOffset,
-            state.shipHeadingRad + state.fpvYawOffset,
-            state.shipRollRad * 0.55,
-            'YXZ'
-          )
+        activeCameraEulerScratch.set(
+          state.shipPitchRad + state.fpvPitchOffset,
+          state.shipHeadingRad + state.fpvYawOffset,
+          state.shipRollRad * 0.55,
+          'YXZ'
         );
-        const lookDir = new THREE.Vector3(0, 0, 1).applyQuaternion(lookQuat);
+        const lookQuat = activeCameraOrientationScratch.setFromEuler(activeCameraEulerScratch);
+        const lookDir = activeCameraDirectionScratch.set(0, 0, 1).applyQuaternion(lookQuat);
         camera.up.set(0, 1, 0);
-        camera.lookAt(worldEye.clone().add(lookDir));
+        camera.lookAt(activeCameraLookScratch.copy(worldEye).add(lookDir));
       } else if (state.cameraMode === 'bow') {
         vesselRoot.updateMatrixWorld(true);
-        const localProw = new THREE.Vector3(0, 2.3, state.hullHalfLength * 0.85);
+        const localProw = activeCameraEyeScratch.set(0, 2.3, state.hullHalfLength * 0.85);
         const worldProw = localProw.applyMatrix4(vesselRoot.matrixWorld);
         camera.position.copy(worldProw);
 
-        const lookDir = new THREE.Vector3(
+        const lookDir = activeCameraDirectionScratch.set(
           Math.sin(state.shipHeadingRad),
           -0.22 + state.shipPitchRad * 0.8,
           Math.cos(state.shipHeadingRad)
         ).normalize();
-        camera.lookAt(worldProw.clone().addScaledVector(lookDir, 15));
+        camera.lookAt(activeCameraLookScratch.copy(worldProw).addScaledVector(lookDir, 15));
       }
     }
 
@@ -7858,6 +8000,24 @@
       createLowPolyForest();
     }
 
+    function configureTankAimRig(root, model) {
+      let turret = null;
+      let gun = null;
+      model.traverse((part) => {
+        const name = part.name.toLowerCase();
+        if (!turret && name.includes('turret')) turret = part;
+        if (!gun && /(barrel|cannon|gun)/.test(name)) gun = part;
+      });
+      if (turret) {
+        root.userData.tankTurretPivot = turret;
+        turret.userData.baseAimYaw = turret.rotation.y;
+      }
+      if (gun) {
+        root.userData.tankGunPivot = gun;
+        gun.userData.baseAimPitch = gun.rotation.x;
+      }
+    }
+
     function createVehicleModel(type) {
       const root = new THREE.Group();
       const bundledModelKey = type === 'car' ? 'sportsCar' : type;
@@ -7870,14 +8030,16 @@
         return root;
       }
       if (['car', 'tank', 'plane'].includes(type) && gameModelTemplates[bundledModelKey]) {
-        root.add(fitGameModel(
+        const model = fitGameModel(
           gameModelTemplates[bundledModelKey],
           type === 'car'
             ? new THREE.Vector3(3.2, 2.4, 5.2)
             : type === 'tank'
               ? new THREE.Vector3(5.2, 3.2, 6)
               : new THREE.Vector3(11, 3.4, 12)
-        ));
+        );
+        root.add(model);
+        if (type === 'tank') configureTankAimRig(root, model);
         return root;
       }
       const addPart = (geometry, material, x, y, z, rotation) => {
@@ -7899,8 +8061,27 @@
       } else if (type === 'tank') {
         addPart(new THREE.BoxGeometry(4.5, 1.2, 5.4), landVehiclePaint, 0, 1.15, 0);
         addPart(new THREE.BoxGeometry(5.2, 0.9, 5.7), landVehicleDark, 0, 0.68, 0);
-        addPart(new THREE.CylinderGeometry(1.45, 1.55, 0.8, 10), landVehiclePaint, 0, 2.12, -0.2);
-        addPart(new THREE.CylinderGeometry(0.24, 0.32, 3.2, 8), landVehicleDark, 0, 2.35, 1.8, { x: Math.PI / 2 });
+        const turret = new THREE.Group();
+        turret.position.set(0, 2.12, -0.2);
+        root.add(turret);
+        root.userData.tankTurretPivot = turret;
+        turret.userData.baseAimYaw = turret.rotation.y;
+        const turretBody = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.55, 0.8, 10), landVehiclePaint);
+        turretBody.position.y = 0.08;
+        turretBody.castShadow = true;
+        turretBody.receiveShadow = true;
+        turret.add(turretBody);
+        const gun = new THREE.Group();
+        gun.position.set(0, 0.15, 0.75);
+        turret.add(gun);
+        root.userData.tankGunPivot = gun;
+        gun.userData.baseAimPitch = gun.rotation.x;
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 3.2, 8), landVehicleDark);
+        barrel.rotation.x = Math.PI / 2;
+        barrel.position.z = 1.6;
+        barrel.castShadow = true;
+        barrel.receiveShadow = true;
+        gun.add(barrel);
       } else if (type === 'plane') {
         addPart(new THREE.CylinderGeometry(0.48, 0.62, 7.8, 10), landVehiclePaint, 0, 0.15, 0, { x: Math.PI / 2 });
         addPart(new THREE.BoxGeometry(10.2, 0.22, 1.7), landVehiclePaint, 0, 0.12, 0.25);
@@ -7959,6 +8140,17 @@
       state.shipHeadingRad = vehicle.heading;
       state.shipSpeedKnots = 0;
       state.vehicleDriftAngle = 0;
+      if (vehicle.type === 'plane') {
+        state.flight.throttle = 0.28;
+        state.flight.pitch = 0;
+        state.flight.pitchRate = 0;
+        state.flight.roll = 0;
+        state.flight.verticalSpeed = 0;
+        state.flight.stalled = false;
+      } else if (vehicle.type === 'tank') {
+        state.tankTurretYaw = 0;
+        state.tankGunElevation = 0.08;
+      }
       state.waterlineOffset = vehicle.type === 'boat' ? 0 : vehicle.root.position.y;
       walkVel.x = 0;
       walkVel.z = 0;
@@ -7989,7 +8181,10 @@
       updateVehicleButtons(vehicle.type);
       updateVehicleInteractionPrompt();
       updateGameHud(true);
-      showToast(`Entered ${vehicle.type}. Press E to leave.`);
+      const leaveKey = ['tank', 'plane'].includes(vehicle.type)
+        ? keyBindings.vehicleExit
+        : keyBindings.interact;
+      showToast(`Entered ${vehicle.type}. Press ${formatKeyCode(leaveKey)} to leave.`);
       return true;
     }
 
@@ -8084,7 +8279,9 @@
     function updateVehicleInteractionPrompt() {
       if (!vehiclePrompt || !vehicleInteractionText) return;
       if (gameState.vehicleType !== 'foot') {
-        vehicleInteractionText.textContent = `Leave ${gameState.vehicleType}`;
+        vehicleInteractionText.textContent = ['tank', 'plane'].includes(gameState.vehicleType)
+          ? `Leave ${gameState.vehicleType} (${formatKeyCode(keyBindings.vehicleExit)})`
+          : `Leave ${gameState.vehicleType}`;
         vehiclePrompt.classList.remove('hidden');
         vehiclePrompt.classList.add('flex');
         return;
@@ -8459,7 +8656,7 @@
       showToast(bossWave ? `Wave ${gameState.wave}: the Ironwake Captain has arrived!` : `Wave ${gameState.wave}: raiders on the horizon!`);
     }
 
-    function spawnGameCannonball(origin, direction, speed, owner, damage, spread) {
+    function spawnGameCannonball(origin, direction, speed, owner, damage, spread, verticalBoost) {
       const mesh = new THREE.Mesh(gameBallGeometry, owner === 'player' ? gamePlayerBallMaterial : gameRaiderBallMaterial);
       mesh.position.copy(origin);
       mesh.castShadow = false;
@@ -8467,21 +8664,22 @@
 
       const angle = (Math.random() - 0.5) * spread;
       const velocity = direction.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), angle).normalize().multiplyScalar(speed);
-      velocity.y += owner === 'player' ? 6.8 + Math.random() * 0.8 : 7.2 + Math.random() * 0.8;
+      const defaultVerticalBoost = owner === 'player' ? 6.8 + Math.random() * 0.8 : 7.2 + Math.random() * 0.8;
+      velocity.y += verticalBoost === undefined ? defaultVerticalBoost : verticalBoost;
       gameState.cannonballs.push({ mesh, velocity, owner, damage, life: 4.4 });
     }
 
-    function firePlayerBroadside() {
+    function firePlayerBroadside(silent = false) {
       if (gameState.over || gameState.fireCooldown > 0) return;
       if (gameState.vehicleType === 'foot') {
         if (!window.MultiplayerBridge || !window.MultiplayerBridge.active) {
-          showToast('Sparring is available when another captain joins your crew.');
+          if (!silent) showToast('Sparring is available when another captain joins your crew.');
           return;
         }
         gameState.fireCooldown = 0.55;
         window.MultiplayerBridge.broadcastGameAction('swing');
         captainWalkArms[1].rotation.x = -1.2;
-        showToast('You throw a sparring jab. Get close and face your crewmate.');
+        if (!silent) showToast('You throw a sparring jab. Get close and face your crewmate.');
         return;
       }
       const rightX = Math.cos(state.shipHeadingRad);
@@ -8501,6 +8699,25 @@
 
       if (gameState.vehicleType !== 'boat') {
         const origin = new THREE.Vector3(state.shipX, landVehicleRoot.position.y + 2.4, state.shipZ);
+        if (gameState.vehicleType === 'tank') {
+          const heading = state.shipHeadingRad + state.tankTurretYaw;
+          const elevation = state.tankGunElevation;
+          const muzzleDistance = 3.1 * Math.cos(elevation);
+          origin.set(
+            state.shipX + Math.sin(heading) * muzzleDistance,
+            landVehicleRoot.position.y + 2.27 + Math.sin(elevation) * 3.1,
+            state.shipZ + Math.cos(heading) * muzzleDistance
+          );
+          const direction = new THREE.Vector3(
+            Math.sin(heading) * Math.cos(elevation),
+            Math.sin(elevation),
+            Math.cos(heading) * Math.cos(elevation)
+          );
+          spawnGameCannonball(origin, direction, 62, 'player', 30 + gameState.cannonLevel * 11, 0, 0);
+          gameState.fireCooldown = 0.65;
+          if (!silent) showToast('Tank gun fired.');
+          return;
+        }
         const aim = target
           ? gameScratchVector.set(target.root.position.x - origin.x, 0, target.root.position.z - origin.z).normalize()
           : new THREE.Vector3(Math.sin(state.shipHeadingRad), 0, Math.cos(state.shipHeadingRad));
@@ -8512,7 +8729,7 @@
           spawnGameCannonball(origin, direction, gameState.vehicleType === 'plane' ? 72 : 54, 'player', damage, 0.018);
         }
         gameState.fireCooldown = 0.65;
-        showToast(target ? `${gameState.vehicleType} cannons fired at ${target.name}.` : `${gameState.vehicleType} weapon fired.`);
+        if (!silent) showToast(target ? `${gameState.vehicleType} cannons fired at ${target.name}.` : `${gameState.vehicleType} weapon fired.`);
         return;
       }
 
@@ -8536,7 +8753,7 @@
         spawnGameCannonball(origin.clone().add(offset), aim.clone(), 42, 'player', damage, 0.045);
       }
       gameState.fireCooldown = 1.25;
-      showToast(target ? `Broadside away — ${target.name} in range!` : 'Broadside away — no raider in range.');
+      if (!silent) showToast(target ? `Broadside away — ${target.name} in range!` : 'Broadside away — no raider in range.');
     }
 
     function repairPlayerHull() {
@@ -8595,7 +8812,6 @@
     function updateGameHud(force) {
       if (!force && gameState.hudTimer < 0.3) return;
       gameState.hudTimer = 0;
-      const alive = gameState.enemies.filter((enemy) => !enemy.sinking);
       const healthPercent = Math.max(0, gameState.health / gameState.maxHealth * 100);
       dom.gameGold.textContent = String(gameState.gold);
       dom.gameWave.textContent = String(gameState.wave);
@@ -8606,11 +8822,18 @@
       dom.gameObjective.textContent = gameState.nextWaveTimer > 0
         ? `Waters clear • Next wave in ${Math.ceil(gameState.nextWaveTimer)}s`
         : `Sink the raiders • Wave ${gameState.wave}${gameState.wave % 5 === 0 ? ' • Boss wave' : ''}`;
-      dom.gameFireBtn.textContent = `${gameState.vehicleType === 'foot' ? 'Spar' : 'Broadside'} [${formatKeyCode(keyBindings.fire)}]`;
+      const fireAction = ['tank', 'plane'].includes(gameState.vehicleType) ? 'vehicleFire' : 'fire';
+      const fireLabel = gameState.vehicleType === 'foot' ? 'Spar'
+        : gameState.vehicleType === 'tank' ? 'Tank gun'
+          : gameState.vehicleType === 'plane' ? 'Plane gun' : 'Broadside';
+      dom.gameFireBtn.textContent = `${fireLabel} [${formatKeyCode(keyBindings[fireAction])}]`;
 
       let nearest = null;
       let nearestDistance = Infinity;
-      for (const enemy of alive) {
+      let aliveCount = 0;
+      for (const enemy of gameState.enemies) {
+        if (enemy.sinking) continue;
+        aliveCount++;
         const distance = Math.hypot(enemy.root.position.x - state.shipX, enemy.root.position.z - state.shipZ);
         if (distance < nearestDistance) {
           nearest = enemy;
@@ -8621,7 +8844,7 @@
         gameState.targetId = nearest.seed;
         dom.gameTarget.textContent = `${nearest.isBoss ? '⚠ ' : ''}TARGET ${nearest.name} • ${Math.round(nearestDistance)}m • ${Math.ceil(nearest.health)} HULL`;
       } else if (gameState.nextWaveTimer < 0) {
-        dom.gameTarget.textContent = `${alive.length} raider${alive.length === 1 ? '' : 's'} remaining • F to fire`;
+        dom.gameTarget.textContent = `${aliveCount} raider${aliveCount === 1 ? '' : 's'} remaining • ${formatKeyCode(keyBindings[fireAction])} to fire`;
       } else {
         dom.gameTarget.textContent = 'Waters clear • collect floating salvage';
       }
@@ -8629,7 +8852,7 @@
       const repairCost = gameState.health < gameState.maxHealth ? 25 : 'Full';
       dom.gameRepairBtn.textContent = repairCost === 'Full'
         ? 'Hull Full'
-        : `Repair [${formatKeyCode(keyBindings.repair)}] · ${repairCost}`;
+        : `Repair${gameState.vehicleType === 'tank' ? '' : ` [${formatKeyCode(keyBindings.repair)}]`} · ${repairCost}`;
       dom.gameRepairBtn.disabled = repairCost === 'Full' || gameState.gold < 25 || gameState.over;
       dom.gameRepairBtn.classList.toggle('opacity-45', dom.gameRepairBtn.disabled);
       const upgradeCost = 120 + gameState.cannonLevel * 100;
@@ -8681,8 +8904,7 @@
         updateGameHud(false);
         return;
       }
-      const alive = gameState.enemies.filter((enemy) => !enemy.sinking);
-
+      let aliveCount = 0;
       for (let enemyIndex = gameState.enemies.length - 1; enemyIndex >= 0; enemyIndex--) {
         const enemy = gameState.enemies[enemyIndex];
         if (enemy.sinking) {
@@ -8696,6 +8918,7 @@
           }
           continue;
         }
+        aliveCount++;
 
         const dx = state.shipX - enemy.root.position.x;
         const dz = state.shipZ - enemy.root.position.z;
@@ -8753,7 +8976,7 @@
 
         if (ball.owner === 'player') {
           let hit = null;
-          for (const enemy of alive) {
+          for (const enemy of gameState.enemies) {
             if (enemy.sinking) continue;
             const dx = enemy.root.position.x - ball.mesh.position.x;
             const dz = enemy.root.position.z - ball.mesh.position.z;
@@ -8799,7 +9022,7 @@
         }
       }
 
-      if (!gameState.over && alive.length === 0 && gameState.nextWaveTimer < 0) {
+      if (!gameState.over && aliveCount === 0 && gameState.nextWaveTimer < 0) {
         gameState.nextWaveTimer = 5;
         updateGameHud(true);
       } else if (!gameState.over && gameState.nextWaveTimer > 0) {
@@ -8915,15 +9138,16 @@
           !isBindableKeyCode(e.code) ||
           (e.ctrlKey && !isControlBinding) ||
           (e.altKey || e.metaKey) ||
-          (isControlBinding && pendingKeyBinding !== 'deckCrouch');
+          (isControlBinding && pendingKeyBinding !== 'deckCrouch' && pendingKeyBinding !== 'vehicleThrottleDown');
         if (blocked) {
           showToast('That key cannot be used for a game binding. Press a regular key or Escape to cancel.');
           return;
         }
 
+        const pendingDefinition = keyBindingDefinitionById[pendingKeyBinding];
         const conflict = keyBindingDefinitions.find((definition) =>
           definition.id !== pendingKeyBinding &&
-          (keyBindings[definition.id] === e.code || definition.alternates.includes(e.code))
+          keyBindingDefinitionsConflict(pendingDefinition, definition, e.code)
         );
         if (conflict) {
           showToast(`${formatKeyCode(e.code)} is already used by ${conflict.label}. Choose another key.`);
@@ -8942,7 +9166,9 @@
           e.target.tagName === 'SELECT' || e.target.isContentEditable) return;
       keysPressed[e.code] = true;
 
-      if (e.code === keyBindings.interact && !e.repeat) {
+      if (e.code === keyBindings.vehicleExit && !e.repeat && ['tank', 'plane'].includes(gameState.vehicleType)) {
+        exitCurrentVehicle();
+      } else if (e.code === keyBindings.interact && !e.repeat && !['tank', 'plane'].includes(gameState.vehicleType)) {
         if (gameState.vehicleType === 'foot') {
           const relay = nearestEchoRelay(5);
           const nearby = nearestParkedVehicle(14);
@@ -8963,9 +9189,9 @@
         } else {
           exitCurrentVehicle();
         }
-      } else if (e.code === keyBindings.fire && !e.repeat) {
+      } else if (e.code === keyBindings.fire && !e.repeat && !['tank', 'plane'].includes(gameState.vehicleType)) {
         firePlayerBroadside();
-      } else if (e.code === keyBindings.repair && !e.repeat) {
+      } else if (e.code === keyBindings.repair && !e.repeat && gameState.vehicleType !== 'tank') {
         repairPlayerHull();
       } else if (e.code === keyBindings.upgrade && !e.repeat) {
         upgradePlayerCannons();
