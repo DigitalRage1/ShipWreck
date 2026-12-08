@@ -523,7 +523,7 @@
 
         <div class="space-y-1">
           <div class="flex items-center justify-between text-[11px]">
-            <span class="font-medium text-slate-300">Rudder Angle (Q / E or A / D)</span>
+            <span class="font-medium text-slate-300">Rudder Angle (A / D)</span>
             <div class="flex items-center gap-2">
               <span id="rudder-readout" class="font-mono text-slate-200">0°</span>
               <button id="center-rudder-btn" class="rounded bg-white/10 hover:bg-sky-500/25 px-1.5 py-0.5 text-[10px] text-slate-300">Midships</button>
@@ -849,6 +849,7 @@
       shipHeelRad: 0,
       shipPitchRad: 0,
       shipRollRad: 0,
+      vehicleDriftAngle: 0,
       shipHeaveY: 0,
       prevBowRelSubmersion: 0,
 
@@ -924,7 +925,9 @@
       { id: 'moveBackward', label: 'Move backward', defaultCode: 'KeyS', alternates: ['ArrowDown'] },
       { id: 'moveLeft', label: 'Move left / steer left', defaultCode: 'KeyA', alternates: ['ArrowLeft'] },
       { id: 'moveRight', label: 'Move right / steer right', defaultCode: 'KeyD', alternates: ['ArrowRight'] },
-      { id: 'sprint', label: 'Sprint / plane descend', defaultCode: 'ShiftLeft', alternates: ['ShiftRight'] },
+      { id: 'sprint', label: 'Sprint / drift / plane descend', defaultCode: 'ShiftLeft', alternates: ['ShiftRight'] },
+      { id: 'gearUp', label: 'Shift up a gear', defaultCode: 'KeyQ', alternates: [] },
+      { id: 'gearDown', label: 'Shift down a gear', defaultCode: 'KeyZ', alternates: [] },
       { id: 'jump', label: 'Jump / plane climb', defaultCode: 'Space', alternates: [] },
       { id: 'interact', label: 'Enter / leave vehicle', defaultCode: 'KeyE', alternates: [] },
       { id: 'fire', label: 'Fire cannons / spar', defaultCode: 'KeyF', alternates: [] },
@@ -1243,7 +1246,9 @@
         dom.bottomControlHint.textContent = `${key('moveForward')}/${key('moveBackward')}: Throttle • ${key('moveLeft')}/${key('moveRight')}: Steer • ${key('jump')}/${key('sprint')}: Altitude • ${key('interact')}: Leave`;
       } else {
         dom.fpvHint.textContent = 'Drag to look • vertical drag to tilt';
-        dom.bottomControlHint.textContent = `${key('moveForward')}/${key('moveBackward')}: Drive • ${key('moveLeft')}/${key('moveRight')}: Steer • ${key('interact')}: Leave`;
+        const driftHint = gameState.vehicleType === 'car' ? ` • ${key('sprint')}: Drift` : '';
+        const gearHint = ` • ${key('gearDown')}/${key('gearUp')}: Gear`;
+        dom.bottomControlHint.textContent = `${key('moveForward')}/${key('moveBackward')}: Drive • ${key('moveLeft')}/${key('moveRight')}: Steer${driftHint}${gearHint} • ${key('interact')}: Leave`;
       }
 
       dom.vehicleInteractionKey.textContent = key('interact');
@@ -3852,11 +3857,11 @@
       const accessories = new THREE.Group();
       accessories.userData.proceduralAvatar = true;
       headBone.add(accessories);
-      const addMesh = (geometry, material, x, y, z) => {
+      const addMesh = (geometry, material, x, y, z, parent = accessories) => {
         const mesh = new THREE.Mesh(geometry, material);
         mesh.position.set(x, y, z);
         mesh.castShadow = true;
-        accessories.add(mesh);
+        parent.add(mesh);
         return mesh;
       };
 
@@ -3885,10 +3890,13 @@
 
       if (appearance.accessory === 'cap') {
         const fabric = new THREE.MeshStandardMaterial({ color: appearance.coat, roughness: 0.86 });
-        const brim = addMesh(new THREE.CylinderGeometry(0.17, 0.19, 0.045, 12), fabric, 0, 0.18, 0);
+        const hat = new THREE.Group();
+        hat.scale.setScalar(0.72);
+        accessories.add(hat);
+        const brim = addMesh(new THREE.CylinderGeometry(0.17, 0.19, 0.045, 12), fabric, 0, 0.18, 0, hat);
         brim.scale.z = 0.9;
-        addMesh(new THREE.SphereGeometry(0.145, 12, 7), fabric, 0, 0.22, -0.015);
-        addMesh(new THREE.BoxGeometry(0.16, 0.025, 0.11), fabric, 0, 0.17, 0.13);
+        addMesh(new THREE.SphereGeometry(0.145, 12, 7), fabric, 0, 0.22, -0.015, hat);
+        addMesh(new THREE.BoxGeometry(0.16, 0.025, 0.11), fabric, 0, 0.17, 0.13, hat);
       } else if (appearance.accessory === 'glasses') {
         const frame = new THREE.MeshStandardMaterial({ color: 0x18202a, roughness: 0.38, metalness: 0.3 });
         const lens = new THREE.MeshStandardMaterial({ color: 0x80c9df, roughness: 0.2, metalness: 0.22, transparent: true, opacity: 0.62 });
@@ -5361,22 +5369,46 @@
       captainAvatar.rotation.y = state.walkYawOffset;
     }
 
+    function changeGroundGear(direction) {
+      if (!occupiedVehicle || !['car', 'tank'].includes(gameState.vehicleType)) return;
+      const currentGear = occupiedVehicle.gear || 1;
+      const nextGear = THREE.MathUtils.clamp(currentGear + direction, 1, 4);
+      if (nextGear === currentGear) return;
+      occupiedVehicle.gear = nextGear;
+      showToast(`${gameState.vehicleType} gear ${nextGear}/4`);
+    }
+
     function updateGroundVehicle(dt) {
       const type = gameState.vehicleType;
       const throttle = Number(isActionPressed('moveForward')) - Number(isActionPressed('moveBackward'));
       const steering = Number(isActionPressed('moveLeft')) - Number(isActionPressed('moveRight'));
+      const isGearedVehicle = type === 'car' || type === 'tank';
+      const gear = isGearedVehicle && occupiedVehicle ? occupiedVehicle.gear || 1 : 1;
       const maxSpeed = type === 'plane' ? 120 : type === 'tank' ? 22 : 38;
+      const gearRatios = type === 'tank' ? [0.38, 0.58, 0.8, 1] : [0.28, 0.52, 0.76, 1];
+      const forwardSpeedLimit = isGearedVehicle ? maxSpeed * gearRatios[gear - 1] : maxSpeed;
       const acceleration = type === 'plane' ? 48 : type === 'tank' ? 18 : 32;
-      state.shipSpeedKnots += throttle * acceleration * dt;
-      if (!throttle) state.shipSpeedKnots *= Math.max(0, 1 - dt * 1.15);
+      const gearTorque = !isGearedVehicle ? 1 : gear === 1 ? 1.3 : gear === 2 ? 1.08 : gear === 3 ? 0.92 : 0.78;
+      const drifting = type === 'car' && isActionPressed('sprint');
+      if (throttle > 0 && state.shipSpeedKnots >= forwardSpeedLimit) {
+        state.shipSpeedKnots += (forwardSpeedLimit - state.shipSpeedKnots) * Math.min(dt * 0.9, 1);
+      } else {
+        state.shipSpeedKnots += throttle * acceleration * gearTorque * dt;
+        if (throttle > 0) state.shipSpeedKnots = Math.min(state.shipSpeedKnots, forwardSpeedLimit);
+      }
+      if (!throttle) state.shipSpeedKnots *= Math.max(0, 1 - dt * (drifting ? 0.65 : 1.15));
       state.shipSpeedKnots = THREE.MathUtils.clamp(state.shipSpeedKnots, -maxSpeed * 0.3, maxSpeed);
-      const speedFactor = 0.25 + Math.min(Math.abs(state.shipSpeedKnots) / maxSpeed, 1) * 0.75;
-      state.shipHeadingRad += steering * (type === 'tank' ? 0.62 : 0.82) * speedFactor * dt
+      const speedFactor = 0.25 + Math.min(Math.abs(state.shipSpeedKnots) / Math.max(forwardSpeedLimit, 1), 1) * 0.75;
+      const driftStrength = drifting ? Math.min(Math.abs(state.shipSpeedKnots) / Math.max(forwardSpeedLimit, 1), 1) : 0;
+      const driftTarget = -steering * driftStrength * 0.52 * (state.shipSpeedKnots < -0.5 ? -1 : 1);
+      state.vehicleDriftAngle += (driftTarget - state.vehicleDriftAngle) * Math.min(dt * (drifting ? 3.5 : 2.4), 1);
+      state.shipHeadingRad += steering * (type === 'tank' ? 0.62 : drifting ? 1.08 : 0.82) * speedFactor * dt
         * (state.shipSpeedKnots < -0.5 ? -1 : 1);
 
       const speedMetersPerSecond = state.shipSpeedKnots * 0.51444;
-      const nextX = state.shipX + Math.sin(state.shipHeadingRad) * speedMetersPerSecond * dt;
-      const nextZ = state.shipZ + Math.cos(state.shipHeadingRad) * speedMetersPerSecond * dt;
+      const travelHeading = state.shipHeadingRad + (type === 'car' ? state.vehicleDriftAngle : 0);
+      const nextX = state.shipX + Math.sin(travelHeading) * speedMetersPerSecond * dt;
+      const nextZ = state.shipZ + Math.cos(travelHeading) * speedMetersPerSecond * dt;
       let blocked = type !== 'plane' && walkSurfaceHeight(nextX, nextZ) === null;
       if (type !== 'plane' && !blocked) {
         blocked = cityBuildingBounds.some((building) =>
@@ -5417,8 +5449,8 @@
       dom.hudPointOfSail.textContent = type === 'plane'
         ? `${Math.max(0, Math.round(landVehicleRoot.position.y - ground))} m`
         : type[0].toUpperCase() + type.slice(1);
-      dom.hudHeelLabel.textContent = 'Mode';
-      dom.hudHeel.textContent = type === 'plane' ? 'Airborne' : 'Land';
+      dom.hudHeelLabel.textContent = isGearedVehicle ? 'Gear' : 'Mode';
+      dom.hudHeel.textContent = isGearedVehicle ? `${gear}/4` : type === 'plane' ? 'Airborne' : 'Land';
       state.shipPitchRad = 0;
       state.shipRollRad = 0;
     }
@@ -6897,6 +6929,11 @@
     const cityBuildingModelRoot = new THREE.Group();
     const cityBuildingPlacements = [];
     const cityBuildingModelKeys = ['cityBuildingA', 'cityBuildingB', 'cityBuildingC', 'cityBuildingD', 'cityBuildingGarage'];
+    const cityBuildingTextureCache = new WeakMap();
+    const worldForestFallbackRoot = new THREE.Group();
+    const worldForestModelRoot = new THREE.Group();
+    const worldForestTreePlacements = [];
+    const worldForestTreeModelKeys = ['forestTrees', 'forestTallTrees'];
     const landVehiclePaint = new THREE.MeshStandardMaterial({ color: 0x2d6d81, roughness: 0.55, metalness: 0.32 });
     const landVehicleDark = new THREE.MeshStandardMaterial({ color: 0x202a32, roughness: 0.8, metalness: 0.18 });
     const landVehicleGlass = new THREE.MeshStandardMaterial({ color: 0x8bc9dd, roughness: 0.24, metalness: 0.12 });
@@ -6918,7 +6955,9 @@
     let mainlandTerrainSegments = 0;
     const decoratedGameModels = new Set();
     scene.add(landVehicleRoot);
+    scene.add(worldForestFallbackRoot, worldForestModelRoot);
     landVehicleRoot.visible = false;
+    worldForestModelRoot.visible = false;
 
     function fitGameModel(source, targetSize) {
       let containsSkinnedMesh = false;
@@ -6953,50 +6992,62 @@
       return model;
     }
 
-    function addInstancedWorldTrees(source) {
-      const desiredCounts = { low: 6, medium: 9, high: 13, ultra: 17 };
-      const count = desiredCounts[state.qualityTier] || desiredCounts.low;
-      const placements = [];
-      for (let attempt = 0; placements.length < count && attempt < count * 5; attempt++) {
-        const angle = attempt * 2.399963;
-        const radius = landRadius * (0.38 + (attempt % 17) * 0.027);
-        const x = landCenterX + Math.cos(angle) * radius;
-        const z = Math.sin(angle) * radius;
-        const ground = sampleLandHeight(x, z);
-        if (ground === null || Math.hypot(x - landCenterX, z) < 105) continue;
-        if (Math.abs(z) < 18 && x < landCenterX + 80) continue;
-        if (cityBuildingBounds.some((building) =>
-          Math.abs(x - building.x) < building.halfX + 10 &&
-          Math.abs(z - building.z) < building.halfZ + 10
-        )) continue;
-        placements.push({
-          x,
-          y: ground,
-          z,
-          yaw: terrainNoise(x / 12, z / 12, attempt + 7) * Math.PI,
-          scale: 0.76 + ((attempt * 13) % 9) * 0.055,
-        });
-      }
+    function createWorldTreeModels() {
+      const sources = worldForestTreeModelKeys.map((key) => gameModelTemplates[key]);
+      if (!worldForestTreePlacements.length || sources.some((source) => !source)) return;
+      worldForestModelRoot.clear();
 
-      const template = fitGameModel(source, new THREE.Vector3(8, 15, 8));
-      template.updateMatrixWorld(true);
-      template.traverse((part) => {
-        if (!part.isMesh) return;
-        const batch = new THREE.InstancedMesh(part.geometry, part.material, placements.length);
-        placements.forEach((placement, index) => {
-          const transform = new THREE.Matrix4().compose(
-            new THREE.Vector3(placement.x, placement.y, placement.z),
-            new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), placement.yaw),
-            new THREE.Vector3(placement.scale, placement.scale, placement.scale)
-          );
-          transform.multiply(part.matrixWorld);
-          batch.setMatrixAt(index, transform);
+      const addTreeInstances = (source, placements) => {
+        if (!placements.length) return;
+        const template = fitGameModel(source, new THREE.Vector3(8, 15, 8));
+        template.updateMatrixWorld(true);
+        template.traverse((part) => {
+          if (!part.isMesh) return;
+          const batch = new THREE.InstancedMesh(part.geometry, part.material, placements.length);
+          placements.forEach((placement, index) => {
+            const transform = new THREE.Matrix4().compose(
+              new THREE.Vector3(placement.x, placement.y, placement.z),
+              new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), placement.yaw),
+              new THREE.Vector3(placement.scale, placement.scale, placement.scale)
+            );
+            transform.multiply(part.matrixWorld);
+            batch.setMatrixAt(index, transform);
+          });
+          batch.instanceMatrix.needsUpdate = true;
+          batch.castShadow = state.qualityTier !== 'low';
+          batch.receiveShadow = true;
+          worldForestModelRoot.add(batch);
         });
-        batch.instanceMatrix.needsUpdate = true;
-        batch.castShadow = state.qualityTier !== 'low';
-        batch.receiveShadow = true;
-        scene.add(batch);
+      };
+
+      const smallTreePlacements = [];
+      const tallTreePlacements = [];
+      worldForestTreePlacements.forEach((placement, index) => {
+        (index % 5 === 0 ? tallTreePlacements : smallTreePlacements).push(placement);
       });
+      addTreeInstances(sources[0], smallTreePlacements);
+      addTreeInstances(sources[1], tallTreePlacements);
+
+      gameIslandDecorations.forEach((island, index) => {
+        const source = sources[index % 4 === 0 ? 1 : 0];
+        const treeCount = island.radius >= 40 ? 3 : 1;
+        for (let treeIndex = 0; treeIndex < treeCount; treeIndex++) {
+          const angle = island.seed * 1.31 + (treeIndex + index * 0.35) * Math.PI * 0.66;
+          const tree = fitGameModel(source, new THREE.Vector3(7, 13, 7));
+          const distance = island.radius * (0.18 + treeIndex * 0.18);
+          const crownRadius = island.radius * 0.74;
+          const crownHeight = crownRadius * 0.62 * Math.sqrt(1 - (distance / crownRadius) ** 2);
+          tree.position.set(
+            Math.cos(angle) * distance,
+            island.radius * 0.22 - 0.65 + crownHeight,
+            Math.sin(angle) * distance
+          );
+          island.root.add(tree);
+        }
+      });
+
+      worldForestFallbackRoot.visible = false;
+      worldForestModelRoot.visible = true;
     }
 
     function addBundledModelDecorations(key) {
@@ -7021,23 +7072,6 @@
           house.rotation.y = (index % 4) * Math.PI / 2;
           scene.add(house);
           cityBuildingBounds.push({ x, z, halfX: 6.5, halfZ: 6.5 });
-        });
-      } else if (key === 'trees') {
-        addInstancedWorldTrees(source);
-        gameIslandDecorations.forEach((island, index) => {
-          for (let treeIndex = 0; treeIndex < 1; treeIndex++) {
-            const angle = island.seed * 1.31 + (treeIndex + index * 0.35) * Math.PI * 0.66;
-            const tree = fitGameModel(source, new THREE.Vector3(7, 13, 7));
-            const distance = island.radius * (0.18 + treeIndex * 0.18);
-            const crownRadius = island.radius * 0.74;
-            const crownHeight = crownRadius * 0.62 * Math.sqrt(1 - (distance / crownRadius) ** 2);
-            tree.position.set(
-              Math.cos(angle) * distance,
-              island.radius * 0.22 - 0.65 + crownHeight,
-              Math.sin(angle) * distance
-            );
-            island.root.add(tree);
-          }
         });
       } else if (key === 'palm') {
         for (let index = 0; index < 14; index++) {
@@ -7072,11 +7106,12 @@
         ['cityBuildingC', 'building-small-c.glb'],
         ['cityBuildingD', 'building-small-d.glb'],
         ['cityBuildingGarage', 'building-garage.glb'],
+        ['forestTrees', 'grass-trees.glb'],
+        ['forestTallTrees', 'grass-trees-tall.glb'],
         ['sportsCar', 'sports-car.glb'],
         ['tank', 'tank.glb'],
         ['plane', 'airplane.glb'],
         ['house', 'house.glb'],
-        ['trees', 'trees.glb'],
         ['palm', 'palm-tree.glb'],
         ['sailboat', 'sailboat.glb'],
       ];
@@ -7087,6 +7122,7 @@
           (gltf) => {
             gameModelTemplates[key] = gltf.scene;
             if (cityBuildingModelKeys.includes(key)) createCityBuildingModels();
+            if (worldForestTreeModelKeys.includes(key)) createWorldTreeModels();
             addBundledModelDecorations(key);
             const parkedType = key === 'sportsCar' ? 'car' : key === 'sailboat' ? 'boat' : key;
             if (['boat', 'car', 'tank', 'plane'].includes(parkedType)) {
@@ -7330,6 +7366,24 @@
             quarterTurn ? building.width : building.depth
           )
         );
+        const tint = new THREE.Color(index % 3 === 1 ? 0xc9cdcf : 0xd8cbb4);
+        model.traverse((part) => {
+          if (!part.isMesh) return;
+          const tintMaterial = (sourceMaterial) => {
+            const material = sourceMaterial.clone();
+            if (material.color) {
+              const hsl = {};
+              material.color.getHSL(hsl);
+              material.color.setHSL(hsl.h, Math.min(hsl.s, 0.12), hsl.l);
+              material.color.multiply(tint);
+            }
+            if (material.map) material.map = getDesaturatedBuildingTexture(material.map);
+            return material;
+          };
+          part.material = Array.isArray(part.material)
+            ? part.material.map(tintMaterial)
+            : tintMaterial(part.material);
+        });
         const placement = new THREE.Group();
         placement.position.set(building.x, building.ground, building.z);
         placement.rotation.y = building.rotation;
@@ -7338,6 +7392,56 @@
       });
       cityBuildingFallbackRoot.visible = false;
       cityBuildingModelRoot.visible = true;
+    }
+
+    function getDesaturatedBuildingTexture(texture) {
+      const cachedTexture = cityBuildingTextureCache.get(texture);
+      if (cachedTexture) return cachedTexture;
+      const image = texture.image;
+      const width = image && (image.naturalWidth || image.videoWidth || image.width);
+      const height = image && (image.naturalHeight || image.videoHeight || image.height);
+      if (!width || !height) {
+        console.warn('Could not desaturate a city texture without valid image dimensions.');
+        cityBuildingTextureCache.set(texture, texture);
+        return texture;
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext('2d');
+      if (!context) {
+        console.error('Could not create a canvas context to desaturate a city texture.');
+        cityBuildingTextureCache.set(texture, texture);
+        return texture;
+      }
+      context.drawImage(image, 0, 0, width, height);
+      const imageData = context.getImageData(0, 0, width, height);
+      const pixels = imageData.data;
+      for (let index = 0; index < pixels.length; index += 4) {
+        const gray = Math.round(pixels[index] * 0.299 + pixels[index + 1] * 0.587 + pixels[index + 2] * 0.114);
+        pixels[index] = gray;
+        pixels[index + 1] = gray;
+        pixels[index + 2] = gray;
+      }
+      context.putImageData(imageData, 0, 0);
+
+      const desaturatedTexture = new THREE.CanvasTexture(canvas);
+      desaturatedTexture.encoding = texture.encoding;
+      desaturatedTexture.wrapS = texture.wrapS;
+      desaturatedTexture.wrapT = texture.wrapT;
+      desaturatedTexture.repeat.copy(texture.repeat);
+      desaturatedTexture.offset.copy(texture.offset);
+      desaturatedTexture.center.copy(texture.center);
+      desaturatedTexture.rotation = texture.rotation;
+      desaturatedTexture.minFilter = texture.minFilter;
+      desaturatedTexture.magFilter = texture.magFilter;
+      desaturatedTexture.generateMipmaps = texture.generateMipmaps;
+      desaturatedTexture.flipY = texture.flipY;
+      desaturatedTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      desaturatedTexture.needsUpdate = true;
+      cityBuildingTextureCache.set(texture, desaturatedTexture);
+      return desaturatedTexture;
     }
 
     function createHarborDock() {
@@ -7416,6 +7520,13 @@
           radius: 2.2 + (attempt % 5) * 0.6,
         });
       }
+      worldForestTreePlacements.push(...trees.map((tree, index) => ({
+        x: tree.x,
+        y: tree.ground,
+        z: tree.z,
+        yaw: terrainNoise(tree.x / 12, tree.z / 12, index + 7) * Math.PI,
+        scale: 0.76 + (index % 9) * 0.055,
+      })));
 
       const trunks = new THREE.InstancedMesh(
         new THREE.CylinderGeometry(0.23, 0.44, 1, 7),
@@ -7448,7 +7559,7 @@
         batch.instanceMatrix.needsUpdate = true;
         batch.castShadow = state.qualityTier !== 'low';
         batch.receiveShadow = true;
-        scene.add(batch);
+        worldForestFallbackRoot.add(batch);
       });
     }
 
@@ -7722,7 +7833,7 @@
         }
       });
       scene.add(root);
-      const vehicle = { type, root, x, z, heading };
+      const vehicle = { type, root, x, z, heading, gear: 1 };
       parkedVehicles.push(vehicle);
       return vehicle;
     }
@@ -7754,6 +7865,7 @@
       state.shipZ = vehicle.z;
       state.shipHeadingRad = vehicle.heading;
       state.shipSpeedKnots = 0;
+      state.vehicleDriftAngle = 0;
       state.waterlineOffset = vehicle.type === 'boat' ? 0 : vehicle.root.position.y;
       walkVel.x = 0;
       walkVel.z = 0;
@@ -7839,6 +7951,7 @@
       landVehicleRoot.clear();
       gameState.vehicleType = 'foot';
       state.shipSpeedKnots = 0;
+      state.vehicleDriftAngle = 0;
       state.walkVelY = 0;
       state.walkGrounded = true;
       walkVel.x = 0;
@@ -8762,6 +8875,10 @@
         repairPlayerHull();
       } else if (e.code === keyBindings.upgrade && !e.repeat) {
         upgradePlayerCannons();
+      } else if (e.code === keyBindings.gearUp && !e.repeat) {
+        changeGroundGear(1);
+      } else if (e.code === keyBindings.gearDown && !e.repeat) {
+        changeGroundGear(-1);
       } else if (e.code === keyBindings.boardBoat && !e.repeat) {
         setVehicleType('boat');
       } else if (e.code === keyBindings.boardCar && !e.repeat) {
