@@ -232,7 +232,7 @@
       <button id="walk-camera-mode-btn" data-cammode="walk" class="cammode-btn rounded-xl border border-transparent px-2.5 py-1 text-xs font-medium text-emerald-300 hover:bg-emerald-500/15 transition">Walk Deck [G]</button>
       <button data-cammode="fpv" class="cammode-btn rounded-xl border border-transparent px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-white/10 transition">Helm FPV</button>
       <button data-cammode="bow" class="cammode-btn rounded-xl border border-transparent px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-white/10 transition">Bow Prow</button>
-      <span id="fpv-hint" class="hidden ml-auto pr-2 text-[10px] font-medium text-emerald-300">WASD: Walk • Space: Jump • Drag: Look</span>
+      <span id="fpv-hint" class="hidden ml-auto pr-2 text-[10px] font-medium text-emerald-300">WASD: Walk • Space: Jump • Drag to look and tilt vertically</span>
     </div>
 
     <!-- Non-Blocking Notification Toast -->
@@ -347,6 +347,7 @@
           <button type="button" id="music-play-btn" class="min-w-16 rounded-lg border border-emerald-300/30 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-100">Play</button>
           <button type="button" id="music-next-btn" aria-label="Next track" class="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white">▶|</button>
           <button type="button" id="music-shuffle-btn" aria-pressed="false" class="rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-[10px] text-slate-200">Shuffle off</button>
+          <button type="button" id="music-loop-btn" aria-label="Loop current track" aria-pressed="false" class="rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-[10px] text-slate-200">Loop off</button>
         </div>
         <input id="music-seek" type="range" min="0" max="1" step="0.1" value="0" disabled aria-label="Track position" class="mt-2 w-full accent-emerald-400" />
         <div class="flex items-center justify-between gap-2 text-[9px] text-slate-400">
@@ -1089,6 +1090,7 @@
       musicPlayBtn: document.getElementById('music-play-btn'),
       musicNextBtn: document.getElementById('music-next-btn'),
       musicShuffleBtn: document.getElementById('music-shuffle-btn'),
+      musicLoopBtn: document.getElementById('music-loop-btn'),
       musicSeek: document.getElementById('music-seek'),
       musicTrackName: document.getElementById('music-track-name'),
       musicTime: document.getElementById('music-time'),
@@ -1231,16 +1233,16 @@
         dom.fpvHint.textContent = `${movement}: Walk • ${key('sprint')}: Sprint • ${key('jump')}: Jump`;
         dom.bottomControlHint.textContent = `${movement}: Deck walk • ${key('jump')}: Jump • ${key('toggleDeckWalk')}: Exit walk`;
       } else if (gameState.vehicleType === 'foot') {
-        dom.fpvHint.textContent = `${movement}: Walk • ${key('sprint')}: Sprint • ${key('jump')}: Jump • Drag: Look`;
+        dom.fpvHint.textContent = `${movement}: Walk • ${key('sprint')}: Sprint • ${key('jump')}: Jump • Drag vertically to tilt`;
         dom.bottomControlHint.textContent = `${key('interact')}: Interact • ${key('fire')}: Spar • ${key('sprint')}: Sprint • ${key('cycleCamera')}: Camera`;
       } else if (gameState.vehicleType === 'boat') {
-        dom.fpvHint.textContent = 'Drag: Look around';
+        dom.fpvHint.textContent = 'Drag to look • vertical drag to tilt';
         dom.bottomControlHint.textContent = `${key('moveForward')}/${key('moveBackward')}: Trim • ${key('moveLeft')}/${key('moveRight')}: Steer • ${key('fire')}: Fire • ${key('interact')}: Leave`;
       } else if (gameState.vehicleType === 'plane') {
-        dom.fpvHint.textContent = 'Drag: Look around';
+        dom.fpvHint.textContent = 'Drag to look • vertical drag to tilt';
         dom.bottomControlHint.textContent = `${key('moveForward')}/${key('moveBackward')}: Throttle • ${key('moveLeft')}/${key('moveRight')}: Steer • ${key('jump')}/${key('sprint')}: Altitude • ${key('interact')}: Leave`;
       } else {
-        dom.fpvHint.textContent = 'Drag: Look around';
+        dom.fpvHint.textContent = 'Drag to look • vertical drag to tilt';
         dom.bottomControlHint.textContent = `${key('moveForward')}/${key('moveBackward')}: Drive • ${key('moveLeft')}/${key('moveRight')}: Steer • ${key('interact')}: Leave`;
       }
 
@@ -1348,6 +1350,7 @@
     const localMusicKeys = new Set();
     let activeMusicTrack = -1;
     let musicShuffle = false;
+    let musicLoop = false;
     function formatMusicTime(seconds) {
       if (!Number.isFinite(seconds)) return '0:00';
       const value = Math.max(0, Math.floor(seconds));
@@ -1431,6 +1434,12 @@
       musicShuffle = !musicShuffle;
       dom.musicShuffleBtn.textContent = musicShuffle ? 'Shuffle on' : 'Shuffle off';
       dom.musicShuffleBtn.setAttribute('aria-pressed', String(musicShuffle));
+    });
+    dom.musicLoopBtn.addEventListener('click', () => {
+      musicLoop = !musicLoop;
+      dom.gameMusic.loop = musicLoop;
+      dom.musicLoopBtn.textContent = musicLoop ? 'Loop on' : 'Loop off';
+      dom.musicLoopBtn.setAttribute('aria-pressed', String(musicLoop));
     });
     dom.musicSeek.addEventListener('input', () => {
       if (Number.isFinite(dom.gameMusic.duration)) dom.gameMusic.currentTime = Number(dom.musicSeek.value) * dom.gameMusic.duration;
@@ -3335,9 +3344,14 @@
       }
     }
 
+    let worldGrassCover = null;
     function applyQualityTier(tierKey, notify = true) {
       const cfg = QUALITY_TIERS[tierKey] || QUALITY_TIERS.low;
       state.qualityTier = tierKey;
+      if (worldGrassCover) {
+        const grassCounts = { low: 800, medium: 1500, high: 2500, ultra: 3600 };
+        worldGrassCover.count = Math.min(worldGrassCover.userData.instanceCapacity, grassCounts[tierKey] || grassCounts.low);
+      }
 
       // 1. Pixel Ratio
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, cfg.maxPixelRatio));
@@ -3723,18 +3737,228 @@
     const captainAvatar = new THREE.Group();
     const captainWalkArms = [];
     const captainWalkLegs = [];
-    function rebuildCaptainAvatar(appearance, avatar = captainAvatar) {
-      avatar.children.forEach((child) => {
-        child.traverse((part) => {
+    const captainModelTemplates = Object.create(null);
+
+    function disposeCaptainAvatarProceduralParts(avatar) {
+      (avatar.userData.customModelResources || []).forEach((resource) => {
+        resource.texture.dispose();
+        resource.material.dispose();
+      });
+      avatar.userData.customModelResources = [];
+      const disposableRoots = [];
+      avatar.traverse((part) => {
+        if (part.userData.proceduralAvatar) disposableRoots.push(part);
+      });
+      disposableRoots.forEach((root) => {
+        root.traverse((part) => {
           if (part.geometry) part.geometry.dispose();
           if (part.material) {
             (Array.isArray(part.material) ? part.material : [part.material]).forEach((material) => material.dispose());
           }
         });
+        if (root.parent) root.parent.remove(root);
       });
       avatar.clear();
+    }
+
+    function recolorCaptainTexture(sourceTexture, appearance) {
+      const image = sourceTexture.image;
+      if (!image || !image.width || !image.height) return null;
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext('2d');
+      context.drawImage(image, 0, 0);
+      let imageData;
+      try {
+        imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+      } catch (error) {
+        console.error('Could not customize the captain texture:', error);
+        showToast('Captain color customization is unavailable for this model texture.');
+        return null;
+      }
+
+      const toRgb = (value) => {
+        const hex = String(value).replace('#', '');
+        return [
+          parseInt(hex.slice(0, 2), 16),
+          parseInt(hex.slice(2, 4), 16),
+          parseInt(hex.slice(4, 6), 16),
+        ];
+      };
+      const skinColor = toRgb(appearance.skin);
+      const coatColor = toRgb(appearance.coat);
+      const pixels = imageData.data;
+      for (let index = 0; index < pixels.length; index += 4) {
+        const red = pixels[index];
+        const green = pixels[index + 1];
+        const blue = pixels[index + 2];
+        const skinPixel = red > green + 18 && green > blue + 10 && red > 85 && green > 35 && blue > 18;
+        const coatPixel = green > red * 1.12 && green > blue * 1.05 && green - red > 10;
+        if (skinPixel) {
+          const brightness = THREE.MathUtils.clamp((red * 0.299 + green * 0.587 + blue * 0.114) / 122, 0.38, 1.55);
+          pixels[index] = Math.min(255, skinColor[0] * brightness);
+          pixels[index + 1] = Math.min(255, skinColor[1] * brightness);
+          pixels[index + 2] = Math.min(255, skinColor[2] * brightness);
+        } else if (coatPixel) {
+          const brightness = THREE.MathUtils.clamp((red * 0.299 + green * 0.587 + blue * 0.114) / 106, 0.42, 1.5);
+          pixels[index] = Math.min(255, coatColor[0] * brightness);
+          pixels[index + 1] = Math.min(255, coatColor[1] * brightness);
+          pixels[index + 2] = Math.min(255, coatColor[2] * brightness);
+        }
+      }
+      context.putImageData(imageData, 0, 0);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.flipY = sourceTexture.flipY;
+      texture.wrapS = sourceTexture.wrapS;
+      texture.wrapT = sourceTexture.wrapT;
+      texture.magFilter = sourceTexture.magFilter;
+      texture.minFilter = sourceTexture.minFilter;
+      texture.anisotropy = sourceTexture.anisotropy;
+      texture.encoding = sourceTexture.encoding;
+      return texture;
+    }
+
+    function applyCaptainModelAppearance(model, appearance, avatar) {
+      const resources = [];
+      model.traverse((part) => {
+        if (!part.isSkinnedMesh || !part.material) return;
+        const sourceMaterials = Array.isArray(part.material) ? part.material : [part.material];
+        const materials = sourceMaterials.map((sourceMaterial) => {
+          if (!sourceMaterial.map) return sourceMaterial;
+          const texture = recolorCaptainTexture(sourceMaterial.map, appearance);
+          if (!texture) return sourceMaterial;
+          const material = sourceMaterial.clone();
+          material.map = texture;
+          material.color.set(0xffffff);
+          resources.push({ material, texture });
+          return material;
+        });
+        if (resources.length) part.userData.avatarAppearanceMaterial = true;
+        part.material = Array.isArray(part.material) ? materials : materials[0];
+      });
+      avatar.userData.customModelResources = resources;
+    }
+
+    function addCaptainModelAccessories(model, appearance) {
+      let headBone = null;
+      model.traverse((part) => {
+        if (!part.isBone) return;
+        if (part.name === 'Cabeca' || part.name === 'Head') headBone = part;
+      });
+
+      if (!headBone) return;
+      const accessories = new THREE.Group();
+      accessories.userData.proceduralAvatar = true;
+      headBone.add(accessories);
+      const addMesh = (geometry, material, x, y, z) => {
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(x, y, z);
+        mesh.castShadow = true;
+        accessories.add(mesh);
+        return mesh;
+      };
+
+      if (appearance.hair !== 'bald') {
+        const hair = new THREE.MeshStandardMaterial({ color: appearance.hairColor, roughness: 0.92 });
+        if (appearance.hair === 'curly') {
+          [[0, 0.12, -0.015], [-0.1, 0.095, 0], [0.1, 0.095, 0], [-0.055, 0.17, -0.025], [0.055, 0.17, -0.025]]
+            .forEach((point) => addMesh(new THREE.SphereGeometry(0.075, 8, 6), hair, point[0], point[1], point[2]));
+        } else {
+          const cap = addMesh(
+            new THREE.SphereGeometry(0.16, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.54),
+            hair,
+            0,
+            0.11,
+            -0.01
+          );
+          cap.scale.y = 0.9;
+          if (appearance.hair === 'long') {
+            [-1, 1].forEach((side) => {
+              const lock = addMesh(new THREE.CylinderGeometry(0.045, 0.06, 0.34, 8), hair, side * 0.13, -0.1, -0.015);
+              lock.rotation.z = -side * 0.08;
+            });
+          }
+        }
+      }
+
+      if (appearance.accessory === 'cap') {
+        const fabric = new THREE.MeshStandardMaterial({ color: appearance.coat, roughness: 0.86 });
+        const brim = addMesh(new THREE.CylinderGeometry(0.17, 0.19, 0.045, 12), fabric, 0, 0.18, 0);
+        brim.scale.z = 0.9;
+        addMesh(new THREE.SphereGeometry(0.145, 12, 7), fabric, 0, 0.22, -0.015);
+        addMesh(new THREE.BoxGeometry(0.16, 0.025, 0.11), fabric, 0, 0.17, 0.13);
+      } else if (appearance.accessory === 'glasses') {
+        const frame = new THREE.MeshStandardMaterial({ color: 0x18202a, roughness: 0.38, metalness: 0.3 });
+        const lens = new THREE.MeshStandardMaterial({ color: 0x80c9df, roughness: 0.2, metalness: 0.22, transparent: true, opacity: 0.62 });
+        [-1, 1].forEach((side) => {
+          addMesh(new THREE.BoxGeometry(0.105, 0.068, 0.018), frame, side * 0.067, 0.035, 0.145);
+          addMesh(new THREE.BoxGeometry(0.075, 0.042, 0.02), lens, side * 0.067, 0.035, 0.16);
+        });
+        addMesh(new THREE.BoxGeometry(0.04, 0.014, 0.02), frame, 0, 0.04, 0.15);
+      } else if (appearance.accessory === 'scarf') {
+        const scarf = new THREE.MeshStandardMaterial({ color: appearance.coat, roughness: 0.88 });
+        const wrap = addMesh(new THREE.TorusGeometry(0.105, 0.035, 6, 12), scarf, 0, -0.025, 0);
+        wrap.rotation.x = Math.PI / 2;
+        addMesh(new THREE.BoxGeometry(0.07, 0.21, 0.04), scarf, 0.09, -0.16, 0.1);
+      }
+    }
+
+    function updateCaptainAvatarAnimation(avatar, animation, dt) {
+      const controller = avatar.userData.animationController;
+      if (!controller) return;
+      const nextAction = controller.actions[animation] || controller.actions.idle;
+      if (nextAction && nextAction !== controller.currentAction) {
+        if (controller.currentAction) controller.currentAction.fadeOut(0.16);
+        nextAction.reset().fadeIn(0.16).play();
+        controller.currentAction = nextAction;
+      }
+      controller.mixer.update(dt);
+    }
+
+    function rebuildCaptainAvatar(appearance, avatar = captainAvatar) {
+      if (avatar.userData.animationController) avatar.userData.animationController.mixer.stopAllAction();
+      disposeCaptainAvatarProceduralParts(avatar);
+      avatar.userData.animationController = null;
+      avatar.userData.walkArms = [];
+      avatar.userData.walkLegs = [];
+
+      const template = captainModelTemplates[appearance.body];
+      if (template) {
+        const model = fitGameModel(template.scene, new THREE.Vector3(1.15, 1.9, 1.15));
+        model.userData.sharedModelRoot = true;
+        avatar.add(model);
+        applyCaptainModelAppearance(model, appearance, avatar);
+        addCaptainModelAccessories(model, appearance);
+
+        const aliases = { idle: 'parado', walk: 'andar', run: 'correr', wave: 'acenar' };
+        const mixer = new THREE.AnimationMixer(model);
+        const actions = {};
+        Object.keys(aliases).forEach((key) => {
+          const clip = template.animations.find((item) => item.name === aliases[key]);
+          if (clip) actions[key] = mixer.clipAction(clip);
+        });
+        avatar.userData.animationController = {
+          mixer,
+          actions,
+          currentAction: null,
+        };
+        updateCaptainAvatarAnimation(avatar, 'idle', 0);
+        avatar.userData.walkArms = [];
+        avatar.userData.walkLegs = [];
+        if (avatar === captainAvatar) {
+          captainWalkArms.length = 0;
+          captainWalkLegs.length = 0;
+        }
+        return;
+      }
+
       const arms = [];
       const legs = [];
+      const visualRoot = new THREE.Group();
+      visualRoot.userData.proceduralAvatar = true;
+      avatar.add(visualRoot);
       const skin = new THREE.MeshStandardMaterial({ color: appearance.skin, roughness: 0.64 });
       const coat = new THREE.MeshStandardMaterial({ color: appearance.coat, roughness: 0.7 });
       const trousers = new THREE.MeshStandardMaterial({ color: 0x263344, roughness: 0.86 });
@@ -3753,43 +3977,43 @@
         return mesh;
       };
 
-      const torso = addMesh(avatar, new THREE.CylinderGeometry(0.25, 0.3, 0.72, 12), coat, 0, 0.98, 0);
+      const torso = addMesh(visualRoot, new THREE.CylinderGeometry(0.25, 0.3, 0.72, 12), coat, 0, 0.98, 0);
       torso.scale.set(appearance.body === 'feminine' ? 0.86 : 1, 1.06, 0.78);
-      addMesh(avatar, new THREE.SphereGeometry(0.25, 12, 8), coat, 0, 1.27, 0);
-      const collar = addMesh(avatar, new THREE.CylinderGeometry(0.11, 0.13, 0.16, 10), skin, 0, 1.39, 0);
+      addMesh(visualRoot, new THREE.SphereGeometry(0.25, 12, 8), coat, 0, 1.27, 0);
+      const collar = addMesh(visualRoot, new THREE.CylinderGeometry(0.11, 0.13, 0.16, 10), skin, 0, 1.39, 0);
       collar.scale.z = 0.82;
-      addMesh(avatar, new THREE.SphereGeometry(0.19, 16, 12), skin, 0, 1.59, 0.015);
+      addMesh(visualRoot, new THREE.SphereGeometry(0.19, 16, 12), skin, 0, 1.59, 0.015);
       [-1, 1].forEach((side) => {
-        addMesh(avatar, new THREE.SphereGeometry(0.026, 8, 6), eye, side * 0.066, 1.61, 0.177);
-        addMesh(avatar, new THREE.SphereGeometry(0.038, 8, 6), skin, side * 0.194, 1.57, 0);
-        addMesh(avatar, new THREE.SphereGeometry(0.028, 8, 6), skin, side * 0.015, 1.55, 0.192);
+        addMesh(visualRoot, new THREE.SphereGeometry(0.026, 8, 6), eye, side * 0.066, 1.61, 0.177);
+        addMesh(visualRoot, new THREE.SphereGeometry(0.038, 8, 6), skin, side * 0.194, 1.57, 0);
+        addMesh(visualRoot, new THREE.SphereGeometry(0.028, 8, 6), skin, side * 0.015, 1.55, 0.192);
       });
 
       if (appearance.hair !== 'bald') {
         if (appearance.hair === 'curly') {
           [[0, 1.77, -0.02], [-0.12, 1.74, 0], [0.12, 1.74, 0], [-0.07, 1.8, -0.03], [0.07, 1.8, -0.03]]
-            .forEach((point) => addMesh(avatar, new THREE.SphereGeometry(0.085, 8, 6), hair, point[0], point[1], point[2]));
+            .forEach((point) => addMesh(visualRoot, new THREE.SphereGeometry(0.085, 8, 6), hair, point[0], point[1], point[2]));
         } else {
-          const cap = addMesh(avatar, new THREE.SphereGeometry(0.196, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), hair, 0, 1.67, -0.005);
+          const cap = addMesh(visualRoot, new THREE.SphereGeometry(0.196, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), hair, 0, 1.67, -0.005);
           cap.scale.y = 0.9;
           if (appearance.hair === 'long') {
             [-1, 1].forEach((side) => {
-              const lock = addMesh(avatar, new THREE.CylinderGeometry(0.055, 0.065, 0.39, 8), hair, side * 0.16, 1.43, -0.015);
+              const lock = addMesh(visualRoot, new THREE.CylinderGeometry(0.055, 0.065, 0.39, 8), hair, side * 0.16, 1.43, -0.015);
               lock.rotation.z = -side * 0.08;
             });
           }
         }
       }
 
-      const belt = addMesh(avatar, new THREE.CylinderGeometry(0.25, 0.25, 0.09, 12), dark, 0, 0.64, 0);
+      const belt = addMesh(visualRoot, new THREE.CylinderGeometry(0.25, 0.25, 0.09, 12), dark, 0, 0.64, 0);
       belt.scale.z = 0.82;
-      addMesh(avatar, new THREE.BoxGeometry(0.105, 0.105, 0.035), brass, 0, 0.64, 0.207);
+      addMesh(visualRoot, new THREE.BoxGeometry(0.105, 0.105, 0.035), brass, 0, 0.64, 0.207);
       [-1, 1].forEach((side) => {
         const leg = new THREE.Group();
         leg.position.set(side * (appearance.body === 'feminine' ? 0.14 : 0.13), 0.52, 0);
         addMesh(leg, new THREE.CylinderGeometry(0.105, 0.115, 0.46, 8), trousers, 0, -0.23, 0);
         addMesh(leg, new THREE.BoxGeometry(0.22, 0.15, 0.34), boots, 0, -0.49, 0.065);
-        avatar.add(leg);
+        visualRoot.add(leg);
         legs.push(leg);
 
         const arm = new THREE.Group();
@@ -3797,25 +4021,25 @@
         const sleeve = addMesh(arm, new THREE.CylinderGeometry(0.075, 0.085, 0.42, 8), coat, 0, -0.23, 0);
         sleeve.rotation.z = -side * 0.14;
         addMesh(arm, new THREE.SphereGeometry(0.075, 8, 6), skin, -side * 0.035, -0.48, 0.025);
-        avatar.add(arm);
+        visualRoot.add(arm);
         arms.push(arm);
       });
-      addMesh(avatar, new THREE.BoxGeometry(0.14, 0.22, 0.025), brass, 0, 1.12, 0.186);
+      addMesh(visualRoot, new THREE.BoxGeometry(0.14, 0.22, 0.025), brass, 0, 1.12, 0.186);
 
       if (appearance.accessory === 'cap') {
-        addMesh(avatar, new THREE.CylinderGeometry(0.22, 0.2, 0.055, 14), dark, 0, 1.77, 0);
-        addMesh(avatar, new THREE.SphereGeometry(0.155, 12, 8), coat, 0, 1.82, -0.025);
-        addMesh(avatar, new THREE.BoxGeometry(0.2, 0.035, 0.13), dark, 0, 1.77, 0.15);
+        addMesh(visualRoot, new THREE.CylinderGeometry(0.22, 0.2, 0.055, 14), dark, 0, 1.77, 0);
+        addMesh(visualRoot, new THREE.SphereGeometry(0.155, 12, 8), coat, 0, 1.82, -0.025);
+        addMesh(visualRoot, new THREE.BoxGeometry(0.2, 0.035, 0.13), dark, 0, 1.77, 0.15);
       } else if (appearance.accessory === 'glasses') {
         [-1, 1].forEach((side) => {
-          addMesh(avatar, new THREE.BoxGeometry(0.13, 0.08, 0.035), lens, side * 0.068, 1.61, 0.19);
-          addMesh(avatar, new THREE.BoxGeometry(0.15, 0.018, 0.045), brass, side * 0.068, 1.66, 0.19);
+          addMesh(visualRoot, new THREE.BoxGeometry(0.13, 0.08, 0.035), lens, side * 0.068, 1.61, 0.19);
+          addMesh(visualRoot, new THREE.BoxGeometry(0.15, 0.018, 0.045), brass, side * 0.068, 1.66, 0.19);
         });
-        addMesh(avatar, new THREE.BoxGeometry(0.055, 0.018, 0.04), brass, 0, 1.63, 0.195);
+        addMesh(visualRoot, new THREE.BoxGeometry(0.055, 0.018, 0.04), brass, 0, 1.63, 0.195);
       } else if (appearance.accessory === 'scarf') {
-        const scarf = addMesh(avatar, new THREE.TorusGeometry(0.135, 0.045, 6, 14), brass, 0, 1.38, 0);
+        const scarf = addMesh(visualRoot, new THREE.TorusGeometry(0.135, 0.045, 6, 14), brass, 0, 1.38, 0);
         scarf.rotation.x = Math.PI / 2;
-        addMesh(avatar, new THREE.BoxGeometry(0.09, 0.28, 0.045), brass, 0.11, 1.2, 0.11);
+        addMesh(visualRoot, new THREE.BoxGeometry(0.09, 0.28, 0.045), brass, 0.11, 1.2, 0.11);
       }
 
       avatar.userData.walkArms = arms;
@@ -4842,7 +5066,42 @@
       return null;
     }
 
+    function distanceToRoadPath(x, z, path) {
+      let closest = Infinity;
+      for (let index = 0; index < path.length - 1; index++) {
+        const start = path[index];
+        const end = path[index + 1];
+        const dx = end[0] - start[0];
+        const dz = end[1] - start[1];
+        const lengthSquared = dx * dx + dz * dz;
+        const t = lengthSquared > 0
+          ? THREE.MathUtils.clamp(((x - start[0]) * dx + (z - start[1]) * dz) / lengthSquared, 0, 1)
+          : 0;
+        closest = Math.min(closest, Math.hypot(x - (start[0] + dx * t), z - (start[1] + dz * t)));
+      }
+      return closest;
+    }
+
+    function roadSurfaceHeight(x, z) {
+      let surface = null;
+      mainlandRoadPaths.forEach((path, pathIndex) => {
+        const roadWidth = pathIndex === 0 ? 8.5 : 6.2;
+        const distance = distanceToRoadPath(x, z, path);
+        const lift = distance <= roadWidth * 0.5
+          ? 0.22
+          : distance <= (roadWidth + 2.2) * 0.5
+            ? 0.11
+            : 0;
+        if (!lift) return;
+        const ground = sampleRenderedLandHeight(x, z);
+        if (ground !== null) surface = Math.max(surface === null ? -Infinity : surface, ground + lift);
+      });
+      return surface;
+    }
+
     function walkSurfaceHeight(x, z) {
+      const road = roadSurfaceHeight(x, z);
+      if (road !== null) return road;
       const land = sampleLandHeight(x, z);
       const island = sampleArchipelagoHeight(x, z);
       if (x >= 5 && x <= 63 && Math.abs(z) <= 1.45) {
@@ -4854,7 +5113,7 @@
 
     function updateOnFoot(dt) {
       let forward = Number(isActionPressed('moveForward')) - Number(isActionPressed('moveBackward'));
-      let right = Number(isActionPressed('moveRight')) - Number(isActionPressed('moveLeft'));
+      let right = Number(isActionPressed('moveLeft')) - Number(isActionPressed('moveRight'));
       const inputLength = Math.hypot(forward, right);
       if (inputLength > 1) {
         forward /= inputLength;
@@ -4935,6 +5194,12 @@
       captainWalkArms.forEach((arm, index) => {
         arm.rotation.x = movementSpeed > 0.15 ? Math.sin(state.walkBobPhase + index * Math.PI + Math.PI) * 0.32 : 0;
       });
+      captainAvatar.userData.actionTimer = Math.max(0, (captainAvatar.userData.actionTimer || 0) - dt);
+      updateCaptainAvatarAnimation(
+        captainAvatar,
+        captainAvatar.userData.actionTimer > 0 ? 'wave' : movementSpeed > 0.15 ? (sprinting ? 'run' : 'walk') : 'idle',
+        dt
+      );
 
       dom.hudSpeed.textContent = `${Math.round(movementSpeed * 3.6)} km/h`;
       dom.hudHeading.textContent = `${Math.round(THREE.MathUtils.radToDeg(state.shipHeadingRad) + 360) % 360}°`;
@@ -4951,6 +5216,13 @@
       captainAvatar.visible = !isWalking;
       if (!walkMap.ready) {
         updateDeckWalkPhysicsLegacy(dt);
+        const deckSpeed = isWalking ? Math.hypot(walkVel.x, walkVel.z) : 0;
+        captainAvatar.userData.actionTimer = Math.max(0, (captainAvatar.userData.actionTimer || 0) - dt);
+        updateCaptainAvatarAnimation(
+          captainAvatar,
+          captainAvatar.userData.actionTimer > 0 ? 'wave' : deckSpeed > 0.2 ? 'walk' : 'idle',
+          dt
+        );
         return;
       }
 
@@ -5026,6 +5298,13 @@
       walkCrouchAmount += ((crouching ? 0.55 : 0.0) - walkCrouchAmount) * Math.min(dt * 9.0, 1.0);
       captainAvatar.position.set(state.walkLocalX, state.walkLocalY, state.walkLocalZ);
       captainAvatar.rotation.y = state.walkYawOffset;
+      const deckSpeed = isWalking ? Math.hypot(walkVel.x, walkVel.z) : 0;
+      captainAvatar.userData.actionTimer = Math.max(0, (captainAvatar.userData.actionTimer || 0) - dt);
+      updateCaptainAvatarAnimation(
+        captainAvatar,
+        captainAvatar.userData.actionTimer > 0 ? 'wave' : deckSpeed > 0.2 ? (sprint > 1 ? 'run' : 'walk') : 'idle',
+        dt
+      );
     }
 
     function updateDeckWalkPhysicsLegacy(dt) {
@@ -5085,7 +5364,7 @@
     function updateGroundVehicle(dt) {
       const type = gameState.vehicleType;
       const throttle = Number(isActionPressed('moveForward')) - Number(isActionPressed('moveBackward'));
-      const steering = Number(isActionPressed('moveRight')) - Number(isActionPressed('moveLeft'));
+      const steering = Number(isActionPressed('moveLeft')) - Number(isActionPressed('moveRight'));
       const maxSpeed = type === 'plane' ? 120 : type === 'tank' ? 22 : 38;
       const acceleration = type === 'plane' ? 48 : type === 'tank' ? 18 : 32;
       state.shipSpeedKnots += throttle * acceleration * dt;
@@ -5438,14 +5717,14 @@
 
       if (state.cameraMode === 'walk') {
         state.walkYawOffset -= dx * 0.0048;
-        state.walkPitchOffset = THREE.MathUtils.clamp(state.walkPitchOffset - dy * 0.0040, -0.85, 0.90);
+        state.walkPitchOffset = THREE.MathUtils.clamp(state.walkPitchOffset + dy * 0.0040, -0.85, 0.90);
       } else if (state.cameraMode === 'fpv') {
         state.fpvYawOffset -= dx * 0.0045;
-        state.fpvPitchOffset = THREE.MathUtils.clamp(state.fpvPitchOffset - dy * 0.0038, -0.75, 0.85);
+        state.fpvPitchOffset = THREE.MathUtils.clamp(state.fpvPitchOffset + dy * 0.0038, -0.75, 0.85);
       } else if (state.cameraMode === 'chase') {
         if (gameState.vehicleType === 'foot') {
           state.walkYawOffset -= dx * 0.005;
-          state.chasePitchOffset = THREE.MathUtils.clamp(state.chasePitchOffset + dy * 0.004, 0.12, 1.15);
+          state.chasePitchOffset = THREE.MathUtils.clamp(state.chasePitchOffset + dy * 0.004, -0.8, 0.9);
         } else {
           state.chaseYawOffset -= dx * 0.005;
           state.chasePitchOffset = THREE.MathUtils.clamp(state.chasePitchOffset + dy * 0.004, 0.04, 1.15);
@@ -5506,16 +5785,29 @@
 
       if (gameState.vehicleType === 'foot') {
         const target = new THREE.Vector3(state.shipX, state.waterlineOffset + 1.05, state.shipZ);
+        if (state.cameraMode === 'orbit') {
+          camera.position.x += shipDeltaX;
+          camera.position.z += shipDeltaZ;
+          controls.target.copy(target);
+          controls.update();
+          return;
+        }
         const yaw = state.walkYawOffset;
         const distance = 8.5;
         const desired = new THREE.Vector3(
           state.shipX - Math.sin(yaw) * distance,
-          state.waterlineOffset + 4.1 + distance * 0.24,
+          state.waterlineOffset + 4.1,
           state.shipZ - Math.cos(yaw) * distance
         );
         chaseCurrentPos.lerp(desired, Math.min(dt * 5, 1));
         camera.position.copy(chaseCurrentPos);
-        camera.lookAt(target);
+        const pitch = state.chasePitchOffset;
+        const lookDirection = new THREE.Vector3(
+          Math.sin(yaw) * Math.cos(pitch),
+          -Math.sin(pitch),
+          Math.cos(yaw) * Math.cos(pitch)
+        );
+        camera.lookAt(camera.position.clone().addScaledVector(lookDirection, distance));
         return;
       }
 
@@ -5531,10 +5823,12 @@
         } else {
           const distance = gameState.vehicleType === 'plane' ? 22 : 15;
           const yaw = state.shipHeadingRad + state.chaseYawOffset;
+          const chasePitch = Math.max(state.chasePitchOffset, 0.04);
+          const horizontalDistance = Math.cos(chasePitch) * distance;
           const desired = new THREE.Vector3(
-            state.shipX - Math.sin(yaw) * distance,
-            landVehicleRoot.position.y + 4 + distance * 0.28,
-            state.shipZ - Math.cos(yaw) * distance
+            state.shipX - Math.sin(yaw) * horizontalDistance,
+            landVehicleRoot.position.y + Math.sin(chasePitch) * distance + 2.2,
+            state.shipZ - Math.cos(yaw) * horizontalDistance
           );
           chaseCurrentPos.lerp(desired, Math.min(dt * 4.5, 1));
           camera.position.copy(chaseCurrentPos);
@@ -5636,6 +5930,14 @@
     const remoteVesselMeshes = new Map();
     function disposeRemoteEntity(root) {
       root.traverse((part) => {
+        if (part.userData.avatarAppearanceMaterial && part.material) {
+          const appearanceMaterials = Array.isArray(part.material) ? part.material : [part.material];
+          appearanceMaterials.forEach((material) => {
+            if (material.map) material.map.dispose();
+            material.dispose();
+          });
+          part.userData.avatarAppearanceMaterial = false;
+        }
         if (part.userData.sharedModelAsset) return;
         if (part.geometry) part.geometry.dispose();
         if (!part.userData.sharedMaterial && part.material) {
@@ -5784,6 +6086,7 @@
         if (ent.avatar) {
           const walking = Math.abs(peerData.speed || 0) > 0.25;
           ent.animationPhase += dt * (walking ? 8.5 : 2);
+          updateCaptainAvatarAnimation(ent.avatar, ent.actionTimer > 0 ? 'wave' : walking ? 'walk' : 'idle', dt);
           ent.avatar.userData.walkLegs.forEach((leg, index) => {
             const step = walking ? Math.sin(ent.animationPhase + index * Math.PI) * 0.42 : 0;
             leg.rotation.x += (step - leg.rotation.x) * Math.min(dt * 12, 1);
@@ -5841,7 +6144,7 @@
       const player = event.detail && event.detail.player;
       if (!player) return;
       const entity = remoteVesselMeshes.get(player.id);
-      if (entity && entity.avatar) entity.actionTimer = 0.45;
+      if (entity && entity.avatar) entity.actionTimer = 1.15;
       if (player.action === 'relay' && player.vehicle === 'foot' && player.relay) {
         const relay = gameState.echoRelays.find((item) => item.id === player.relay);
         if (relay && Math.hypot(relay.root.position.x - (player.x || 0), relay.root.position.z - (player.z || 0)) <= 6) {
@@ -6522,6 +6825,15 @@
         context.fillStyle = i % 3 ? 'rgba(63, 83, 55, 0.08)' : 'rgba(132, 105, 68, 0.09)';
         context.fillRect(x, y, 1 + (seed % 3), 1);
       }
+      for (let i = 0; i < 190; i++) {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        const x = seed % 256;
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        const y = seed % 256;
+        const size = 2 + (seed % 8);
+        context.fillStyle = i % 2 ? 'rgba(54, 91, 52, 0.12)' : 'rgba(151, 123, 80, 0.10)';
+        context.fillRect(x, y, size, Math.max(1, size * 0.45));
+      }
       const texture = new THREE.CanvasTexture(canvas);
       texture.wrapS = THREE.RepeatWrapping;
       texture.wrapT = THREE.RepeatWrapping;
@@ -6530,8 +6842,47 @@
       texture.encoding = THREE.sRGBEncoding;
       return texture;
     }
+    function createRoadTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 256;
+      const context = canvas.getContext('2d');
+      const image = context.createImageData(canvas.width, canvas.height);
+      let seed = 39271;
+      for (let index = 0; index < image.data.length; index += 4) {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        const shade = 48 + (seed % 30);
+        image.data[index] = shade;
+        image.data[index + 1] = shade + 2;
+        image.data[index + 2] = shade + 3;
+        image.data[index + 3] = 255;
+      }
+      context.putImageData(image, 0, 0);
+      for (let i = 0; i < 900; i++) {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        const x = seed % canvas.width;
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        const y = seed % canvas.height;
+        context.fillStyle = i % 2 ? 'rgba(192, 183, 151, 0.10)' : 'rgba(8, 15, 17, 0.17)';
+        context.fillRect(x, y, 1 + (seed % 3), 1 + (seed % 2));
+      }
+      context.fillStyle = 'rgba(207, 192, 148, 0.64)';
+      context.fillRect(13, 0, 2, canvas.height);
+      context.fillRect(113, 0, 2, canvas.height);
+      context.fillStyle = 'rgba(228, 213, 164, 0.82)';
+      for (let y = 0; y < canvas.height; y += 164) context.fillRect(62, y, 4, 78);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      texture.encoding = THREE.sRGBEncoding;
+      return texture;
+    }
     const groundDetailTexture = createTerrainDetailTexture();
+    const roadTexture = createRoadTexture();
     const gameIslandGrassMaterial = new THREE.MeshStandardMaterial({ color: 0x3f7655, map: groundDetailTexture, roughness: 0.96 });
+    const landGrassMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 1, side: THREE.DoubleSide });
     const gameIslandSandMaterial = new THREE.MeshLambertMaterial({ color: 0xc5a875 });
     const gameIslandRockMaterial = new THREE.MeshLambertMaterial({ color: 0x655f53 });
     const gamePalmMaterial = new THREE.MeshLambertMaterial({ color: 0x72583b });
@@ -6542,12 +6893,16 @@
     const vehiclePrompt = document.getElementById('vehicle-interaction-prompt');
     const vehicleInteractionText = document.getElementById('vehicle-interaction-text');
     const cityBuildingBounds = [];
+    const cityBuildingFallbackRoot = new THREE.Group();
+    const cityBuildingModelRoot = new THREE.Group();
+    const cityBuildingPlacements = [];
+    const cityBuildingModelKeys = ['cityBuildingA', 'cityBuildingB', 'cityBuildingC', 'cityBuildingD', 'cityBuildingGarage'];
     const landVehiclePaint = new THREE.MeshStandardMaterial({ color: 0x2d6d81, roughness: 0.55, metalness: 0.32 });
     const landVehicleDark = new THREE.MeshStandardMaterial({ color: 0x202a32, roughness: 0.8, metalness: 0.18 });
     const landVehicleGlass = new THREE.MeshStandardMaterial({ color: 0x8bc9dd, roughness: 0.24, metalness: 0.12 });
     const landGroundMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, map: groundDetailTexture, roughness: 0.96 });
-    const landRoadMaterial = new THREE.MeshStandardMaterial({ color: 0x373a3a, roughness: 0.95 });
-    const landRoadLineMaterial = new THREE.MeshStandardMaterial({ color: 0xd8cda4, roughness: 0.85 });
+    const landRoadMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, map: roadTexture, roughness: 0.94 });
+    const landRoadShoulderMaterial = new THREE.MeshStandardMaterial({ color: 0x938a6f, roughness: 1 });
     const landRockMaterial = new THREE.MeshStandardMaterial({ color: 0x696b62, roughness: 1 });
     const landDockMaterial = new THREE.MeshStandardMaterial({ color: 0x6a5237, roughness: 0.93 });
     const landWindowMaterial = new THREE.MeshStandardMaterial({ color: 0x9ac4ce, roughness: 0.25, metalness: 0.14, emissive: 0x1d3940, emissiveIntensity: 0.3 });
@@ -6558,6 +6913,9 @@
     let occupiedVehicle = null;
     const gameModelTemplates = Object.create(null);
     const gameIslandDecorations = [];
+    let mainlandRoadPaths = [];
+    let mainlandTerrainGeometry = null;
+    let mainlandTerrainSegments = 0;
     const decoratedGameModels = new Set();
     scene.add(landVehicleRoot);
     landVehicleRoot.visible = false;
@@ -6709,6 +7067,11 @@
     function loadBundledWorldModels() {
       if (!gltfLoader) return;
       const assets = [
+        ['cityBuildingA', 'building-small-a.glb'],
+        ['cityBuildingB', 'building-small-b.glb'],
+        ['cityBuildingC', 'building-small-c.glb'],
+        ['cityBuildingD', 'building-small-d.glb'],
+        ['cityBuildingGarage', 'building-garage.glb'],
         ['sportsCar', 'sports-car.glb'],
         ['tank', 'tank.glb'],
         ['plane', 'airplane.glb'],
@@ -6723,6 +7086,7 @@
           url,
           (gltf) => {
             gameModelTemplates[key] = gltf.scene;
+            if (cityBuildingModelKeys.includes(key)) createCityBuildingModels();
             addBundledModelDecorations(key);
             const parkedType = key === 'sportsCar' ? 'car' : key === 'sailboat' ? 'boat' : key;
             if (['boat', 'car', 'tank', 'plane'].includes(parkedType)) {
@@ -6740,6 +7104,30 @@
           (error) => {
             console.error(`Failed to load bundled ${filename}:`, error);
             showToast(`Could not load ${filename}; using the built-in model instead.`);
+          }
+        );
+      });
+
+      [
+        ['masculine', 'captain-masculine.glb'],
+        ['feminine', 'captain-feminine.glb'],
+      ].forEach(([body, filename]) => {
+        const url = new URL(`./assets/models/${filename}`, document.baseURI).href;
+        gltfLoader.load(
+          url,
+          (gltf) => {
+            captainModelTemplates[body] = { scene: gltf.scene, animations: gltf.animations || [] };
+            if (state.captainAppearance.body === body) rebuildCaptainAvatar(state.captainAppearance);
+            remoteVesselMeshes.forEach((entity) => {
+              if (entity.avatar && entity.data.appearance && entity.data.appearance.body === body) {
+                rebuildCaptainAvatar(entity.data.appearance, entity.avatar);
+              }
+            });
+          },
+          undefined,
+          (error) => {
+            console.error(`Failed to load ${filename}:`, error);
+            showToast(`Could not load ${filename}; using the built-in captain instead.`);
           }
         );
       });
@@ -6790,6 +7178,33 @@
       );
     }
 
+    function sampleRenderedLandHeight(x, z) {
+      if (!mainlandTerrainGeometry) return sampleLandHeight(x, z);
+      const positions = mainlandTerrainGeometry.attributes.position;
+      const rowWidth = mainlandTerrainSegments + 1;
+      const cellX = positions.getX(1) - positions.getX(0);
+      const cellZ = positions.getZ(rowWidth) - positions.getZ(0);
+      const gridX = (x - landCenterX - positions.getX(0)) / cellX;
+      const gridZ = (z - positions.getZ(0)) / cellZ;
+      if (gridX < 0 || gridZ < 0 || gridX >= mainlandTerrainSegments || gridZ >= mainlandTerrainSegments) return null;
+
+      const ix = Math.floor(gridX);
+      const iz = Math.floor(gridZ);
+      const tx = gridX - ix;
+      const tz = gridZ - iz;
+      const a = ix + iz * rowWidth;
+      const b = a + rowWidth;
+      const d = a + 1;
+      const c = b + 1;
+      const heightA = positions.getY(a);
+      const heightB = positions.getY(b);
+      const heightC = positions.getY(c);
+      const heightD = positions.getY(d);
+      return tx + tz <= 1
+        ? heightA * (1 - tx - tz) + heightB * tz + heightD * tx
+        : heightB * (1 - tx) + heightC * (tx + tz - 1) + heightD * (1 - tz);
+    }
+
     function addRoadRibbon(points, width, material, lift) {
       const centers = [];
       for (let segment = 0; segment < points.length - 1; segment++) {
@@ -6804,6 +7219,7 @@
       }
       centers.push(points[points.length - 1]);
       const positions = [];
+      const uvs = [];
       const indices = [];
       centers.forEach((center, index) => {
         const before = centers[Math.max(0, index - 1)];
@@ -6813,9 +7229,14 @@
         const length = Math.max(Math.hypot(dx, dz), 0.001);
         const sideX = -dz / length * width * 0.5;
         const sideZ = dx / length * width * 0.5;
-        const ground = sampleLandHeight(center[0], center[1]) || 1;
+        const ground = sampleRenderedLandHeight(center[0], center[1]) || 1;
         positions.push(center[0] + sideX, ground + lift, center[1] + sideZ);
         positions.push(center[0] - sideX, ground + lift, center[1] - sideZ);
+        const distance = index === 0
+          ? 0
+          : Math.hypot(center[0] - before[0], center[1] - before[1]);
+        const v = index === 0 ? 0 : uvs[uvs.length - 1] + distance / 18;
+        uvs.push(0, v, 1, v);
         if (index > 0) {
           const offset = index * 2;
           indices.push(offset - 2, offset, offset - 1, offset - 1, offset, offset + 1);
@@ -6823,6 +7244,7 @@
       });
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
       geometry.setIndex(indices);
       geometry.computeVertexNormals();
       const road = new THREE.Mesh(geometry, material);
@@ -6832,7 +7254,8 @@
     }
 
     function addCityBuilding(x, z, width, depth, height, paletteIndex, windowMatrices) {
-      const ground = sampleLandHeight(x, z) || 0;
+      const ground = sampleRenderedLandHeight(x, z) || 0;
+      const structure = new THREE.Group();
       const wallMaterials = [
         new THREE.MeshStandardMaterial({ color: 0x9a8b76, roughness: 0.92 }),
         new THREE.MeshStandardMaterial({ color: 0x778387, roughness: 0.88 }),
@@ -6843,7 +7266,7 @@
       wall.position.set(x, ground + height * 0.5, z);
       wall.castShadow = true;
       wall.receiveShadow = true;
-      scene.add(wall);
+      structure.add(wall);
 
       const roof = new THREE.Mesh(
         new THREE.BoxGeometry(width + 0.9, 0.7, depth + 0.9),
@@ -6851,7 +7274,8 @@
       );
       roof.position.set(x, ground + height + 0.25, z);
       roof.castShadow = true;
-      scene.add(roof);
+      structure.add(roof);
+      cityBuildingFallbackRoot.add(structure);
 
       const floors = Math.max(1, Math.floor(height / 4.2));
       const windowsAcross = Math.max(2, Math.floor(width / 3.4));
@@ -6887,7 +7311,33 @@
           windowMatrices.push(left, right);
         }
       }
+      const rotation = (paletteIndex % 4) * Math.PI / 2;
+      cityBuildingPlacements.push({ x, z, width, depth, height, ground, rotation });
       cityBuildingBounds.push({ x, z, halfX: width * 0.5 + 1.3, halfZ: depth * 0.5 + 1.3 });
+    }
+
+    function createCityBuildingModels() {
+      const sources = cityBuildingModelKeys.map((key) => gameModelTemplates[key]);
+      if (!cityBuildingPlacements.length || sources.some((source) => !source)) return;
+      cityBuildingModelRoot.clear();
+      cityBuildingPlacements.forEach((building, index) => {
+        const quarterTurn = Math.round(building.rotation / (Math.PI / 2)) % 2 === 1;
+        const model = fitGameModel(
+          sources[index % sources.length],
+          new THREE.Vector3(
+            quarterTurn ? building.depth : building.width,
+            building.height,
+            quarterTurn ? building.width : building.depth
+          )
+        );
+        const placement = new THREE.Group();
+        placement.position.set(building.x, building.ground, building.z);
+        placement.rotation.y = building.rotation;
+        placement.add(model);
+        cityBuildingModelRoot.add(placement);
+      });
+      cityBuildingFallbackRoot.visible = false;
+      cityBuildingModelRoot.visible = true;
     }
 
     function createHarborDock() {
@@ -7002,16 +7452,114 @@
       });
     }
 
+    function grassTuftGeometry() {
+      const positions = [];
+      const colors = [];
+      const stem = new THREE.Color(0x456b39);
+      const tip = new THREE.Color(0x9ab75c);
+      for (let blade = 0; blade < 3; blade++) {
+        const angle = blade * Math.PI / 3;
+        const sideX = Math.cos(angle) * 0.045;
+        const sideZ = Math.sin(angle) * 0.045;
+        const tipX = Math.cos(angle + 0.46) * 0.09;
+        const tipZ = Math.sin(angle + 0.46) * 0.09;
+        positions.push(-sideX, 0, -sideZ, sideX, 0, sideZ, tipX, 0.38, tipZ);
+        colors.push(
+          stem.r, stem.g, stem.b,
+          stem.r, stem.g, stem.b,
+          tip.r, tip.g, tip.b
+        );
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      geometry.computeVertexNormals();
+      return geometry;
+    }
+
+    function createWorldGrassCover() {
+      if (worldGrassCover) return;
+      const maxCount = 3600;
+      const mainlandCount = 2600;
+      const islandCount = maxCount - mainlandCount;
+      const placements = [];
+      const roadDistance = (x, z) => {
+        let closest = Infinity;
+        mainlandRoadPaths.forEach((path, pathIndex) => {
+          const roadHalfWidth = (pathIndex === 0 ? 8.5 : 6.2) * 0.5;
+          closest = Math.min(closest, distanceToRoadPath(x, z, path) - roadHalfWidth);
+        });
+        return closest;
+      };
+
+      for (let attempt = 0; placements.length < mainlandCount && attempt < mainlandCount * 18; attempt++) {
+        const angle = attempt * 2.399963;
+        const radius = landRadius * (0.25 + ((attempt * 37) % 650) / 1000);
+        const x = landCenterX + Math.cos(angle) * radius;
+        const z = Math.sin(angle) * radius;
+        const ground = sampleRenderedLandHeight(x, z);
+        if (ground === null || ground < 4.5 || roadDistance(x, z) < 4.3) continue;
+        if (cityBuildingBounds.some((building) =>
+          Math.abs(x - building.x) < building.halfX + 1.4 &&
+          Math.abs(z - building.z) < building.halfZ + 1.4
+        )) continue;
+        placements.push({ x, y: ground + 0.025, z });
+      }
+
+      const islands = gameIslandDecorations.filter((island) => island.radius < landRadius);
+      for (let attempt = 0; placements.length < mainlandCount + islandCount && attempt < islandCount * 40; attempt++) {
+        if (!islands.length) break;
+        const island = islands[attempt % islands.length];
+        const angle = attempt * 2.399963 + island.seed;
+        const distance = island.radius * (0.2 + ((attempt * 29) % 610) / 1000);
+        const x = island.x + Math.cos(angle) * distance;
+        const z = island.z + Math.sin(angle) * distance;
+        const ground = sampleArchipelagoHeight(x, z);
+        if (ground === null || ground < 1.35) continue;
+        placements.push({ x, y: ground + 0.025, z });
+      }
+
+      placements.forEach((placement) => {
+        const value = Math.sin(placement.x * 12.9898 + placement.z * 78.233) * 43758.5453;
+        placement.priority = value - Math.floor(value);
+      });
+      placements.sort((a, b) => a.priority - b.priority);
+
+      const geometry = grassTuftGeometry();
+      worldGrassCover = new THREE.InstancedMesh(geometry, landGrassMaterial, placements.length);
+      worldGrassCover.userData.instanceCapacity = placements.length;
+      const palette = [0x93aa55, 0x688d47, 0x78984a, 0xa2a95b, 0x557c43].map((value) => new THREE.Color(value));
+      placements.forEach((placement, index) => {
+        const scale = 0.72 + ((index * 17) % 10) * 0.085;
+        const matrix = new THREE.Matrix4().compose(
+          new THREE.Vector3(placement.x, placement.y, placement.z),
+          new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), placement.priority * Math.PI * 2),
+          new THREE.Vector3(scale, scale, scale)
+        );
+        worldGrassCover.setMatrixAt(index, matrix);
+        worldGrassCover.setColorAt(index, palette[index % palette.length]);
+      });
+      worldGrassCover.count = Math.min(placements.length, { low: 800, medium: 1500, high: 2500, ultra: maxCount }[state.qualityTier] || 800);
+      worldGrassCover.instanceMatrix.needsUpdate = true;
+      if (worldGrassCover.instanceColor) worldGrassCover.instanceColor.needsUpdate = true;
+      worldGrassCover.castShadow = false;
+      worldGrassCover.receiveShadow = false;
+      worldGrassCover.frustumCulled = false;
+      scene.add(worldGrassCover);
+    }
+
     function createMainlandAndCity() {
       const terrainSegments = state.qualityTier === 'low' ? 112 : state.qualityTier === 'medium' ? 136 : 160;
       const terrainGeometry = new THREE.PlaneGeometry(landRadius * 2.18, landRadius * 2.18, terrainSegments, terrainSegments);
       terrainGeometry.rotateX(-Math.PI / 2);
+      mainlandTerrainGeometry = terrainGeometry;
+      mainlandTerrainSegments = terrainSegments;
       const positions = terrainGeometry.attributes.position;
       const colors = new Float32Array(positions.count * 3);
-      const sand = new THREE.Color(0xc9b58e);
-      const grass = new THREE.Color(0x637f4e);
-      const dryGrass = new THREE.Color(0x85774d);
-      const rock = new THREE.Color(0x77756a);
+      const sand = new THREE.Color(0xd2b98b);
+      const grass = new THREE.Color(0x5f8d49);
+      const dryGrass = new THREE.Color(0x9a874f);
+      const rock = new THREE.Color(0x858477);
       const color = new THREE.Color();
       for (let i = 0; i < positions.count; i++) {
         const x = positions.getX(i) + landCenterX;
@@ -7042,7 +7590,7 @@
       terrain.receiveShadow = true;
       scene.add(terrain);
 
-      const roadPaths = [
+      mainlandRoadPaths = [
         [[66, 0], [112, 0], [156, 12], [201, 0], [280, 0]],
         [[228, -70], [280, -73], [337, -66]],
         [[224, 71], [280, 74], [340, 67]],
@@ -7051,12 +7599,10 @@
         [[245, -72], [246, -40], [245, 0], [245, 39], [243, 73]],
         [[315, -70], [314, -36], [316, 0], [315, 38], [317, 70]],
       ];
-      roadPaths.forEach((path, index) => {
-        addRoadRibbon(path, index === 0 ? 8.5 : 6.2, landRoadMaterial, 0.22);
-        if (index === 0) {
-          const centerline = path.map((point) => [point[0], point[1] + 1.15]);
-          addRoadRibbon(centerline, 0.2, landRoadLineMaterial, 0.24);
-        }
+      mainlandRoadPaths.forEach((path, index) => {
+        const roadWidth = index === 0 ? 8.5 : 6.2;
+        addRoadRibbon(path, roadWidth + 2.2, landRoadShoulderMaterial, 0.11);
+        addRoadRibbon(path, roadWidth, landRoadMaterial, 0.22);
       });
 
       const buildingWindows = [];
@@ -7076,7 +7622,9 @@
       );
       buildingWindows.forEach((matrix, index) => windowMesh.setMatrixAt(index, matrix));
       windowMesh.instanceMatrix.needsUpdate = true;
-      scene.add(windowMesh);
+      cityBuildingFallbackRoot.add(windowMesh);
+      scene.add(cityBuildingFallbackRoot, cityBuildingModelRoot);
+      cityBuildingModelRoot.visible = false;
       createHarborDock();
 
       const rockPositions = [];
@@ -8123,6 +8671,7 @@
       createGameIsland(710, -280, 76, 2.5);
       createGameIsland(750, 280, 60, 0.6);
       createGameIsland(260, 585, 68, 3.2);
+      createWorldGrassCover();
       createEchoRelay('tide', 110, -302);
       createEchoRelay('gale', -378, -255);
       createEchoRelay('ember', 742, 292);
@@ -8198,6 +8747,7 @@
             const crewMember = nearestRemotePlayer(4);
             if (crewMember && window.MultiplayerBridge.active) {
               window.MultiplayerBridge.broadcastGameAction('salute');
+              captainAvatar.userData.actionTimer = 1.15;
               showToast(`You greet ${crewMember.data.name || 'your crewmate'}.`);
             } else {
               showToast('Move closer to a parked vehicle or crewmate to interact.');
