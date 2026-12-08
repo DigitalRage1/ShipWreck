@@ -183,7 +183,7 @@
         <div class="min-w-0">
           <div class="text-[9px] font-bold uppercase tracking-[0.18em] text-amber-300">Open Ocean • Raider Hunt</div>
           <div id="game-objective" class="truncate text-xs font-semibold text-white">Clear the raiders • Wave 1</div>
-          <div id="game-story" class="mt-1 max-w-[38rem] text-[9px] leading-relaxed text-cyan-200/90">Recovered log: Tide → Gale → Ember. Find the three Echo Relays across the archipelago.</div>
+          <div id="game-story" class="mt-1 max-w-[38rem] text-[9px] leading-relaxed text-cyan-200/90">Recovered log: Tide → Gale → Ember. Chart remote beacon outposts for food, water, and hull repairs.</div>
         </div>
         <div class="flex shrink-0 items-center gap-3 font-mono text-[10px]">
           <span class="text-amber-200">✦ <span id="game-gold">0</span></span>
@@ -197,6 +197,22 @@
           <div id="game-health-bar" class="h-full w-full rounded-full bg-gradient-to-r from-emerald-500 to-lime-300 transition-[width] duration-300"></div>
         </div>
         <span id="game-health" class="w-14 text-right font-mono text-[10px] font-semibold text-white">100 / 100</span>
+      </div>
+      <div class="mt-1.5 grid grid-cols-2 gap-2">
+        <div class="flex items-center gap-1.5">
+          <span class="w-10 shrink-0 text-[8px] font-bold uppercase tracking-wider text-amber-200">Food</span>
+          <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
+            <div id="game-food-bar" class="h-full w-full rounded-full bg-amber-400 transition-[width] duration-300"></div>
+          </div>
+          <span id="game-food" class="w-8 text-right font-mono text-[9px] text-slate-200">100%</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-10 shrink-0 text-[8px] font-bold uppercase tracking-wider text-sky-200">Water</span>
+          <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
+            <div id="game-water-bar" class="h-full w-full rounded-full bg-sky-400 transition-[width] duration-300"></div>
+          </div>
+          <span id="game-water" class="w-8 text-right font-mono text-[9px] text-slate-200">100%</span>
+        </div>
       </div>
       <div class="mt-2 flex flex-wrap items-center justify-between gap-1.5">
         <span id="game-target" class="min-w-0 truncate text-[10px] text-slate-300">Scanning the horizon…</span>
@@ -389,7 +405,7 @@
           <input id="mp-color-input" type="color" value="#38bdf8" title="Fleet Pennant Color" class="h-8 w-10 cursor-pointer rounded-lg border border-white/15 bg-slate-950 p-0.5" />
         </div>
         <input id="mp-password-input" type="password" maxlength="128" placeholder="Optional shared room password" autocomplete="off" class="w-full rounded-lg border border-white/15 bg-slate-950/90 px-2.5 py-1.5 text-xs text-slate-100 focus:border-indigo-400 focus:outline-none" />
-        <p class="text-[10px] leading-relaxed text-slate-400">Host: make an invite and share it. Guest: paste the invite, make an answer, and send it back. The host pastes that answer to connect. Each guest needs a separate invite. Both pages must stay open.</p>
+        <p class="text-[10px] leading-relaxed text-slate-400">Host: create and copy an invite. Guest: paste it, create and copy an answer, then send it back. The host pastes the answer to connect. Each guest needs a separate invite. Both pages must stay open.</p>
         <p class="text-[10px] leading-relaxed text-indigo-200/80">Crew appear in-world with their chosen look. On foot, press E near a player to greet or F to spar; Echo Relay progress is shared with the crew.</p>
         <details class="rounded-lg border border-white/10 bg-slate-950/45 p-2">
           <summary class="cursor-pointer text-[10px] font-semibold text-slate-300">Advanced: optional TURN relay</summary>
@@ -402,9 +418,9 @@
         </details>
         <textarea id="mp-signal-input" rows="3" spellcheck="false" placeholder="Paste an invite (guest) or answer (host) here" class="w-full resize-y rounded-lg border border-white/15 bg-slate-950/90 px-2.5 py-1.5 font-mono text-[10px] text-slate-100 focus:border-indigo-400 focus:outline-none"></textarea>
         <div class="grid grid-cols-2 gap-1.5">
-          <button id="mp-create-offer-btn" type="button" class="rounded-lg border border-cyan-300/30 bg-cyan-500/15 px-2 py-1.5 text-[10px] font-semibold text-cyan-100 hover:bg-cyan-500/25">Create invite (host)</button>
-          <button id="mp-join-offer-btn" type="button" class="rounded-lg border border-indigo-300/30 bg-indigo-500/15 px-2 py-1.5 text-[10px] font-semibold text-indigo-100 hover:bg-indigo-500/25">Join invite (guest)</button>
-          <button id="mp-apply-answer-btn" type="button" class="col-span-2 rounded-lg border border-emerald-300/30 bg-emerald-500/15 px-2 py-1.5 text-[10px] font-semibold text-emerald-100 hover:bg-emerald-500/25">Apply guest answer (host)</button>
+          <button id="mp-create-offer-btn" type="button" class="rounded-lg border border-cyan-300/30 bg-cyan-500/15 px-2 py-1.5 text-[10px] font-semibold text-cyan-100 hover:bg-cyan-500/25">1. Create invite + copy</button>
+          <button id="mp-join-offer-btn" type="button" class="rounded-lg border border-indigo-300/30 bg-indigo-500/15 px-2 py-1.5 text-[10px] font-semibold text-indigo-100 hover:bg-indigo-500/25">2. Join invite + copy</button>
+          <button id="mp-apply-answer-btn" type="button" class="col-span-2 rounded-lg border border-emerald-300/30 bg-emerald-500/15 px-2 py-1.5 text-[10px] font-semibold text-emerald-100 hover:bg-emerald-500/25">3. Apply guest answer (host)</button>
         </div>
         <div class="flex gap-1.5">
           <textarea id="mp-signal-output" rows="3" readonly spellcheck="false" placeholder="Generated invite or answer code appears here" class="min-w-0 flex-1 resize-y rounded-lg border border-white/15 bg-slate-950/90 px-2.5 py-1.5 font-mono text-[10px] text-slate-100 focus:border-indigo-400 focus:outline-none"></textarea>
@@ -855,12 +871,15 @@
       tankTurretYaw: 0,
       tankGunElevation: 0.08,
       flight: {
-        throttle: 0.28,
-        pitch: 0,
+        throttle: 0.75,
         pitchRate: 0,
-        roll: 0,
+        rollRate: 0,
+        yawRate: 0,
         verticalSpeed: 0,
         stalled: false,
+        angleOfAttack: 0,
+        velocity: new THREE.Vector3(),
+        orientation: new THREE.Quaternion(),
       },
       shipHeaveY: 0,
       prevBowRelSubmersion: 0,
@@ -1071,6 +1090,8 @@
       salvage: [],
       islands: [],
       echoRelays: [],
+      outposts: [],
+      survival: { food: 100, water: 100, damageTimer: 0 },
       echoRelayStep: 0,
       echoRelayComplete: false,
       nextWaveTimer: 0,
@@ -1112,6 +1133,10 @@
       gameSunk: document.getElementById('game-sunk'),
       gameHealthBar: document.getElementById('game-health-bar'),
       gameHealth: document.getElementById('game-health'),
+      gameFoodBar: document.getElementById('game-food-bar'),
+      gameFood: document.getElementById('game-food'),
+      gameWaterBar: document.getElementById('game-water-bar'),
+      gameWater: document.getElementById('game-water'),
       gameTarget: document.getElementById('game-target'),
       gameFireBtn: document.getElementById('game-fire-btn'),
       gameRepairBtn: document.getElementById('game-repair-btn'),
@@ -5127,8 +5152,43 @@
       return true;
     }
 
+    const ISLAND_SPATIAL_CELL_SIZE = 384;
+    const islandSpatialIndex = new Map();
+
+    function islandSpatialKey(cellX, cellZ) {
+      return `${cellX},${cellZ}`;
+    }
+
+    function rebuildIslandSpatialIndex() {
+      islandSpatialIndex.clear();
+      gameState.islands.forEach((island) => {
+        const extent = island.radius * 1.16;
+        const minCellX = Math.floor((island.x - extent) / ISLAND_SPATIAL_CELL_SIZE);
+        const maxCellX = Math.floor((island.x + extent) / ISLAND_SPATIAL_CELL_SIZE);
+        const minCellZ = Math.floor((island.z - extent) / ISLAND_SPATIAL_CELL_SIZE);
+        const maxCellZ = Math.floor((island.z + extent) / ISLAND_SPATIAL_CELL_SIZE);
+        for (let cellX = minCellX; cellX <= maxCellX; cellX++) {
+          for (let cellZ = minCellZ; cellZ <= maxCellZ; cellZ++) {
+            const key = islandSpatialKey(cellX, cellZ);
+            let cell = islandSpatialIndex.get(key);
+            if (!cell) {
+              cell = [];
+              islandSpatialIndex.set(key, cell);
+            }
+            cell.push(island);
+          }
+        }
+      });
+    }
+
+    function islandsAt(x, z) {
+      const cellX = Math.floor(x / ISLAND_SPATIAL_CELL_SIZE);
+      const cellZ = Math.floor(z / ISLAND_SPATIAL_CELL_SIZE);
+      return islandSpatialIndex.get(islandSpatialKey(cellX, cellZ)) || [];
+    }
+
     function sampleArchipelagoHeight(x, z) {
-      for (const island of gameState.islands) {
+      for (const island of islandsAt(x, z)) {
         if (island.x === landCenterX && island.z === 0) continue;
         const dx = (x - island.x) / (island.radius * 1.16);
         const dz = (z - island.z) / (island.radius * 1.16);
@@ -5449,70 +5509,151 @@
       showToast(`${gameState.vehicleType} gear ${nextGear}/4`);
     }
 
+    const planeFlightConfig = {
+      mass: 3200,
+      wingArea: 24,
+      liftSlope: 5.2,
+      stallAngle: THREE.MathUtils.degToRad(16),
+      zeroLiftDrag: 0.024,
+      inducedDrag: 0.045,
+      thrust: 12000,
+      maxPitchRate: THREE.MathUtils.degToRad(45),
+      maxRollRate: THREE.MathUtils.degToRad(140),
+      maxYawRate: THREE.MathUtils.degToRad(25),
+      controlAuthority: 2.2,
+    };
+    const planeFlightScratch = {
+      forward: new THREE.Vector3(),
+      up: new THREE.Vector3(),
+      worldUp: new THREE.Vector3(0, 1, 0),
+      localVelocity: new THREE.Vector3(),
+      acceleration: new THREE.Vector3(),
+      velocityDirection: new THREE.Vector3(),
+      rightVelocity: new THREE.Vector3(),
+      inverseOrientation: new THREE.Quaternion(),
+      deltaRotation: new THREE.Quaternion(),
+      euler: new THREE.Euler(0, 0, 0, 'YXZ'),
+    };
+
     function updatePlaneFlight(dt) {
       const flight = state.flight;
-      const sampledGround = walkSurfaceHeight(state.shipX, state.shipZ);
-      const ground = sampledGround === null ? 0 : sampledGround;
-      const floor = ground + 8;
-      const onGround = landVehicleRoot.position.y <= floor + 0.025 && flight.verticalSpeed <= 0.1;
       const pitchInput = Number(isActionPressed('moveBackward')) - Number(isActionPressed('moveForward'));
-      const rollInput = Number(isActionPressed('moveLeft')) - Number(isActionPressed('moveRight'));
+      const rollInput = Number(isActionPressed('moveRight')) - Number(isActionPressed('moveLeft'));
       const rudderInput = Number(isActionPressed('vehicleAimRight')) - Number(isActionPressed('vehicleAimLeft'));
       const throttleInput = Number(isActionPressed('vehicleThrottleUp')) - Number(isActionPressed('vehicleThrottleDown'));
-      const speed = Math.max(0, state.shipSpeedKnots * 0.51444);
-
       flight.throttle = THREE.MathUtils.clamp(flight.throttle + throttleInput * 0.5 * dt, 0, 1);
-      flight.pitchRate += (pitchInput * 0.52 - flight.pitchRate) * Math.min(dt * 4.5, 1);
-      flight.pitch = THREE.MathUtils.clamp(flight.pitch + flight.pitchRate * dt, -0.5, 0.62);
-      const targetRoll = rollInput * 0.72;
-      flight.roll += (targetRoll - flight.roll) * Math.min(dt * (rollInput ? 2.8 : 1.15), 1);
 
-      const acceleration = flight.throttle * 18 - speed * 0.08 - speed * speed * 0.00155;
-      const wheelBrake = onGround && throttleInput < 0 && flight.throttle <= 0.02 ? 7.5 * dt : 0;
-      const nextSpeed = Math.max(0, speed + acceleration * dt - wheelBrake);
-      state.shipSpeedKnots = Math.min(nextSpeed / 0.51444, 170);
+      const groundAt = (x, z) => {
+        const mainland = sampleLandHeight(x, z);
+        if (mainland !== null) return mainland;
+        const island = sampleArchipelagoHeight(x, z);
+        return island === null ? 0 : island;
+      };
+      const floor = groundAt(state.shipX, state.shipZ) + 1.8;
+      const velocity = flight.velocity;
+      const orientation = flight.orientation;
+      const cfg = planeFlightConfig;
+      const scratch = planeFlightScratch;
+      const stepDt = Math.min(dt, 0.1) / 4;
+      let stalled = false;
 
-      const flightPathAngle = Math.atan2(flight.verticalSpeed, Math.max(speed, 2));
-      const angleOfAttack = flight.pitch - flightPathAngle;
-      const stalled = !onGround && (speed < 23.5 || angleOfAttack > 0.34);
-      const liftFade = angleOfAttack > 0.25
-        ? THREE.MathUtils.clamp(1 - (angleOfAttack - 0.25) * 2.2, 0.18, 1)
-        : 1;
-      const liftRatio = (speed / 32) ** 2
-        * THREE.MathUtils.clamp(0.78 + flight.pitch * 1.65, 0.18, 1.8)
-        * liftFade;
-      const canTakeOff = onGround && speed > 27 && flight.pitch > 0.08 && liftRatio > 1.02;
+      for (let step = 0; step < 4; step++) {
+        const speed = velocity.length();
+        scratch.inverseOrientation.copy(orientation).conjugate();
+        scratch.forward.set(0, 0, 1).applyQuaternion(orientation);
+        scratch.up.set(0, 1, 0).applyQuaternion(orientation);
+        scratch.localVelocity.copy(velocity).applyQuaternion(scratch.inverseOrientation);
+        flight.angleOfAttack = speed > 1
+          ? Math.atan2(-scratch.localVelocity.y, Math.max(scratch.localVelocity.z, 0.5))
+          : 0;
 
-      if (onGround && !canTakeOff) {
-        landVehicleRoot.position.y = floor;
-        flight.verticalSpeed = 0;
-      } else {
-        const verticalAcceleration = liftRatio * 9.81 * Math.cos(flight.roll) - 9.81
-          - flight.verticalSpeed * 0.24;
-        flight.verticalSpeed = THREE.MathUtils.clamp(flight.verticalSpeed + verticalAcceleration * dt, -22, 32);
-        landVehicleRoot.position.y += flight.verticalSpeed * dt;
-        if (landVehicleRoot.position.y <= floor && flight.verticalSpeed <= 0) {
-          landVehicleRoot.position.y = floor;
-          flight.verticalSpeed = 0;
+        const absAlpha = Math.abs(flight.angleOfAttack);
+        let liftCoefficient = 0;
+        if (absAlpha <= cfg.stallAngle) {
+          liftCoefficient = cfg.liftSlope * flight.angleOfAttack;
+        } else {
+          const maxLift = cfg.liftSlope * cfg.stallAngle;
+          const postStallFalloff = THREE.MathUtils.clamp(1 - (absAlpha - cfg.stallAngle) * 3, 0.25, 1);
+          liftCoefficient = Math.sign(flight.angleOfAttack) * maxLift * postStallFalloff;
         }
+        stalled = stalled || (absAlpha > cfg.stallAngle && speed > 5);
+
+        const density = 1.225 * Math.exp(-Math.max(landVehicleRoot.position.y, 0) / 8500);
+        const dynamicPressure = 0.5 * density * speed * speed;
+        const lift = dynamicPressure * cfg.wingArea * liftCoefficient;
+        const drag = dynamicPressure * cfg.wingArea *
+          (cfg.zeroLiftDrag + cfg.inducedDrag * liftCoefficient * liftCoefficient);
+        const thrust = flight.throttle * cfg.thrust * Math.pow(density / 1.225, 0.7);
+
+        scratch.acceleration.copy(scratch.up).multiplyScalar(lift / cfg.mass)
+          .addScaledVector(scratch.forward, thrust / cfg.mass);
+        if (speed > 0.01) scratch.acceleration.addScaledVector(velocity, -drag / (cfg.mass * speed));
+        scratch.acceleration.y -= 9.81;
+        velocity.addScaledVector(scratch.acceleration, stepDt);
+
+        const updatedSpeed = velocity.length();
+        if (updatedSpeed > 1) {
+          scratch.velocityDirection.copy(velocity).multiplyScalar(1 / updatedSpeed);
+          scratch.rightVelocity.crossVectors(scratch.velocityDirection, scratch.worldUp);
+          if (scratch.rightVelocity.lengthSq() > 1e-8) {
+            scratch.rightVelocity.normalize();
+            const sideAcceleration = lift * scratch.up.dot(scratch.rightVelocity) / cfg.mass;
+            const turnRate = sideAcceleration / Math.max(updatedSpeed, 25);
+            scratch.deltaRotation.setFromAxisAngle(scratch.worldUp, -turnRate * stepDt);
+            orientation.premultiply(scratch.deltaRotation);
+            const sideSpeed = velocity.dot(scratch.rightVelocity);
+            velocity.addScaledVector(scratch.rightVelocity, -sideSpeed * (1 - Math.exp(-3 * stepDt)));
+          }
+        }
+
+        const controlAuthority = THREE.MathUtils.clamp(speed / 60, 0.25, 1.3);
+        let targetPitchRate = pitchInput * cfg.maxPitchRate * controlAuthority;
+        if (stalled) targetPitchRate -= 0.5 * Math.sign(flight.angleOfAttack);
+        const targetRollRate = rollInput * cfg.maxRollRate * controlAuthority;
+        const targetYawRate = rudderInput * cfg.maxYawRate * controlAuthority;
+        flight.pitchRate += (targetPitchRate - flight.pitchRate) *
+          Math.min(cfg.controlAuthority * stepDt * (pitchInput === 0 ? 3 : 1), 1);
+        flight.rollRate += (targetRollRate - flight.rollRate) *
+          Math.min(cfg.controlAuthority * stepDt * (rollInput === 0 ? 3 : 1), 1);
+        flight.yawRate += (targetYawRate - flight.yawRate) *
+          Math.min(cfg.controlAuthority * stepDt * (rudderInput === 0 ? 3 : 1), 1);
+
+        scratch.deltaRotation.setFromAxisAngle(scratch.forward.set(1, 0, 0), -flight.pitchRate * stepDt);
+        orientation.multiply(scratch.deltaRotation);
+        scratch.deltaRotation.setFromAxisAngle(scratch.forward.set(0, 0, 1), flight.rollRate * stepDt);
+        orientation.multiply(scratch.deltaRotation);
+        scratch.deltaRotation.setFromAxisAngle(scratch.worldUp, -flight.yawRate * stepDt);
+        orientation.multiply(scratch.deltaRotation).normalize();
+        landVehicleRoot.position.addScaledVector(velocity, stepDt);
+      }
+
+      const ground = groundAt(landVehicleRoot.position.x, landVehicleRoot.position.z);
+      const landingFloor = ground + 1.8;
+      if (landVehicleRoot.position.y < landingFloor) {
+        if (velocity.y < -12) {
+          damagePlayerHull(Math.min(35, Math.round((Math.abs(velocity.y) - 10) * 1.4)));
+          showToast('Hard landing! Reduce descent rate before touchdown.');
+        }
+        landVehicleRoot.position.y = landingFloor;
+        if (velocity.y < 0) velocity.y = 0;
+        velocity.multiplyScalar(Math.max(0, 1 - 0.6 * dt));
       }
 
       if (stalled !== flight.stalled) {
         flight.stalled = stalled;
-        showToast(stalled ? 'STALL WARNING — lower the nose or add power.' : 'Airspeed recovered.');
+        showToast(stalled ? 'STALL — lower the nose or add power.' : 'Airspeed recovered.');
       }
 
-      const speedForTurn = Math.max(speed, 12);
-      const bankTurnRate = -9.81 * Math.tan(flight.roll) / speedForTurn;
-      state.shipHeadingRad = (state.shipHeadingRad + (bankTurnRate + rudderInput * 0.18) * dt + Math.PI * 2) % (Math.PI * 2);
-      const pitchCos = Math.cos(flight.pitch);
-      state.shipX += Math.sin(state.shipHeadingRad) * pitchCos * speed * dt;
-      state.shipZ += Math.cos(state.shipHeadingRad) * pitchCos * speed * dt;
-      state.shipPitchRad = -flight.pitch;
-      state.shipRollRad = flight.roll;
+      scratch.forward.set(0, 0, 1).applyQuaternion(orientation);
+      scratch.euler.setFromQuaternion(orientation, 'YXZ');
+      state.shipX = landVehicleRoot.position.x;
+      state.shipZ = landVehicleRoot.position.z;
+      state.shipHeadingRad = Math.atan2(scratch.forward.x, scratch.forward.z);
+      state.shipPitchRad = scratch.euler.x;
+      state.shipRollRad = scratch.euler.z;
+      state.shipSpeedKnots = velocity.length() * 1.943844;
+      flight.verticalSpeed = velocity.y;
       state.waterlineOffset = landVehicleRoot.position.y;
-      landVehicleRoot.position.x = state.shipX;
-      landVehicleRoot.position.z = state.shipZ;
       landVehicleRoot.rotation.set(state.shipPitchRad, state.shipHeadingRad, state.shipRollRad, 'YXZ');
 
       oceanMesh.position.set(state.shipX, 0, state.shipZ);
@@ -5521,9 +5662,9 @@
       dom.hudSpeed.textContent = `${Math.round(state.shipSpeedKnots * 1.852)} km/h`;
       dom.hudHeading.textContent = `${Math.round(THREE.MathUtils.radToDeg(state.shipHeadingRad) + 360) % 360}°`;
       dom.hudPointLabel.textContent = 'Altitude';
-      dom.hudPointOfSail.textContent = `${Math.max(0, Math.round(landVehicleRoot.position.y - ground))} m`;
-      dom.hudHeelLabel.textContent = 'Bank';
-      dom.hudHeel.textContent = `${Math.round(THREE.MathUtils.radToDeg(flight.roll))}°`;
+      dom.hudPointOfSail.textContent = `${Math.max(0, Math.round(landVehicleRoot.position.y - ground))} m • ${Math.round(flight.throttle * 100)}%`;
+      dom.hudHeelLabel.textContent = flight.stalled ? 'STALL • AoA' : 'AoA • Bank';
+      dom.hudHeel.textContent = `${Math.round(THREE.MathUtils.radToDeg(flight.angleOfAttack))}° • ${Math.round(THREE.MathUtils.radToDeg(state.shipRollRad))}°`;
 
       if (isActionPressed('vehicleFire')) firePlayerBroadside(true);
     }
@@ -5692,7 +5833,7 @@
       const fwdZ = Math.cos(state.shipHeadingRad);
       state.shipX += fwdX * speedMetersPerSec * dt;
       state.shipZ += fwdZ * speedMetersPerSec * dt;
-      gameState.islands.forEach((island) => {
+      islandsAt(state.shipX, state.shipZ).forEach((island) => {
         const dx = state.shipX - island.x;
         const dz = state.shipZ - island.z;
         const distance = Math.max(Math.hypot(dx, dz), 0.001);
@@ -6446,6 +6587,47 @@
       dom.mpChatLog.scrollTop = dom.mpChatLog.scrollHeight;
     });
 
+    async function copyTextToClipboard(value) {
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(value);
+          return;
+        } catch (error) {
+          const clipboardError = error;
+          const fallback = document.createElement('textarea');
+          fallback.value = value;
+          fallback.setAttribute('readonly', '');
+          fallback.style.position = 'fixed';
+          fallback.style.opacity = '0';
+          let copied = false;
+          try {
+            document.body.appendChild(fallback);
+            fallback.select();
+            copied = document.execCommand('copy');
+          } finally {
+            if (fallback.parentNode) fallback.parentNode.removeChild(fallback);
+          }
+          if (!copied) throw new Error(`Clipboard access failed: ${clipboardError.message || 'permission denied'}`);
+          return;
+        }
+      }
+
+      const fallback = document.createElement('textarea');
+      fallback.value = value;
+      fallback.setAttribute('readonly', '');
+      fallback.style.position = 'fixed';
+      fallback.style.opacity = '0';
+      let copied = false;
+      try {
+        document.body.appendChild(fallback);
+        fallback.select();
+        copied = document.execCommand('copy');
+      } finally {
+        if (fallback.parentNode) fallback.parentNode.removeChild(fallback);
+      }
+      if (!copied) throw new Error('Clipboard is unavailable. Select the generated code and copy it manually.');
+    }
+
     dom.mpToggleBtn.addEventListener('click', () => {
       const bridge = window.MultiplayerBridge;
       if (bridge && (bridge.active || bridge.connecting)) {
@@ -6466,7 +6648,14 @@
           turnUsername: dom.mpTurnUsernameInput.value,
           turnCredential: dom.mpTurnCredentialInput.value,
         });
-        showToast('Invite code ready. Copy it and send it to one guest.');
+        dom.mpSignalOutput.focus();
+        dom.mpSignalOutput.select();
+        try {
+          await copyTextToClipboard(dom.mpSignalOutput.value);
+          showToast('Invite copied. Send it to one guest; they return a copied answer.');
+        } catch (error) {
+          showToast(`Invite ready, but could not copy it: ${error.message}`);
+        }
       } catch (error) {
         showToast(error.message);
       } finally {
@@ -6487,7 +6676,14 @@
           turnUsername: dom.mpTurnUsernameInput.value,
           turnCredential: dom.mpTurnCredentialInput.value,
         });
-        showToast('Answer code ready. Send it back to the host.');
+        dom.mpSignalOutput.focus();
+        dom.mpSignalOutput.select();
+        try {
+          await copyTextToClipboard(dom.mpSignalOutput.value);
+          showToast('Answer copied. Send it back to the host to finish connecting.');
+        } catch (error) {
+          showToast(`Answer ready, but could not copy it: ${error.message}`);
+        }
       } catch (error) {
         showToast(error.message);
       } finally {
@@ -6504,33 +6700,31 @@
       }
     });
 
-    dom.mpCopySignalBtn.addEventListener('click', () => {
+    dom.mpCopySignalBtn.addEventListener('click', async () => {
       if (!dom.mpSignalOutput.value) {
         showToast('Create an invite or answer code first.');
         return;
       }
-      const tempInput = document.createElement('textarea');
-      tempInput.value = dom.mpSignalOutput.value;
-      document.body.appendChild(tempInput);
-      tempInput.select();
-      document.execCommand('copy');
-      document.body.removeChild(tempInput);
-      showToast('Connection code copied.');
+      try {
+        await copyTextToClipboard(dom.mpSignalOutput.value);
+        showToast('Connection code copied.');
+      } catch (error) {
+        showToast(error.message);
+      }
     });
 
-    dom.mpCopyIdBtn.addEventListener('click', () => {
+    dom.mpCopyIdBtn.addEventListener('click', async () => {
       const id = window.MultiplayerBridge.userId;
       if (!id) {
         showToast('Connect to a peer before copying your peer ID.');
         return;
       }
-      const tempInput = document.createElement('input');
-      tempInput.value = id;
-      document.body.appendChild(tempInput);
-      tempInput.select();
-      document.execCommand('copy');
-      document.body.removeChild(tempInput);
-      showToast('Copied Captain ID to clipboard!');
+      try {
+        await copyTextToClipboard(id);
+        showToast('Copied Captain ID to clipboard.');
+      } catch (error) {
+        showToast(error.message);
+      }
     });
 
     dom.mpNameInput.addEventListener('input', (e) => {
@@ -7090,6 +7284,19 @@
     const gameIslandRockMaterial = new THREE.MeshLambertMaterial({ color: 0x655f53 });
     const gamePalmMaterial = new THREE.MeshLambertMaterial({ color: 0x72583b });
     const gamePalmLeafMaterial = new THREE.MeshLambertMaterial({ color: 0x3c7654, side: THREE.DoubleSide });
+    const outpostWoodMaterial = new THREE.MeshStandardMaterial({ color: 0x70553a, roughness: 0.9 });
+    const outpostCanvasMaterial = new THREE.MeshStandardMaterial({ color: 0x9b8060, roughness: 1 });
+    const outpostBeaconMaterial = new THREE.MeshStandardMaterial({
+      color: 0x66e4ff, emissive: 0x1a9fc4, emissiveIntensity: 1.8, roughness: 0.3,
+    });
+    const gameIslandPalmTrunkGeometry = new THREE.CylinderGeometry(0.16, 0.25, 1, 6);
+    const gameIslandPalmLeafGeometry = new THREE.ConeGeometry(0.65, 1, 5);
+    const gameIslandRockGeometry = new THREE.DodecahedronGeometry(1, 0);
+    const islandTransformMatrix = new THREE.Matrix4();
+    const islandTransformPosition = new THREE.Vector3();
+    const islandTransformQuaternion = new THREE.Quaternion();
+    const islandTransformScale = new THREE.Vector3();
+    const islandTransformEuler = new THREE.Euler(0, 0, 0, 'XYZ');
     const gameSalvageMaterial = new THREE.MeshStandardMaterial({ color: 0xb77928, metalness: 0.32, roughness: 0.4, emissive: 0x4b2500, emissiveIntensity: 0.2 });
     const gameScratchVector = new THREE.Vector3();
     const landVehicleRoot = new THREE.Group();
@@ -7248,44 +7455,73 @@
         if (!placements.length) return;
         const template = fitGameModel(source, new THREE.Vector3(8, 15, 8));
         template.updateMatrixWorld(true);
-        template.traverse((part) => {
-          if (!part.isMesh) return;
-          const batch = new THREE.InstancedMesh(part.geometry, part.material, placements.length);
-          placements.forEach((placement, index) => {
-            const transform = new THREE.Matrix4().compose(
-              new THREE.Vector3(placement.x, placement.y, placement.z),
-              new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), placement.yaw),
-              new THREE.Vector3(placement.scale, placement.scale, placement.scale)
-            );
-            transform.multiply(part.matrixWorld);
-            batch.setMatrixAt(index, transform);
+        const chunks = new Map();
+        placements.forEach((placement) => {
+          const chunkX = Math.floor(placement.x / 1800);
+          const chunkZ = Math.floor(placement.z / 1800);
+          const key = `${chunkX},${chunkZ}`;
+          let chunk = chunks.get(key);
+          if (!chunk) {
+            chunk = {
+              centerX: (chunkX + 0.5) * 1800,
+              centerZ: (chunkZ + 0.5) * 1800,
+              placements: [],
+            };
+            chunks.set(key, chunk);
+          }
+          chunk.placements.push(placement);
+        });
+        const position = new THREE.Vector3();
+        const quaternion = new THREE.Quaternion();
+        const scale = new THREE.Vector3();
+        const transform = new THREE.Matrix4();
+        const up = new THREE.Vector3(0, 1, 0);
+
+        chunks.forEach((chunk) => {
+          template.traverse((part) => {
+            if (!part.isMesh) return;
+            if (!part.geometry.boundingSphere) {
+              part.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1300);
+            } else {
+              part.geometry.boundingSphere.center.set(0, 0, 0);
+              part.geometry.boundingSphere.radius = Math.max(part.geometry.boundingSphere.radius, 1300);
+            }
+            const batch = new THREE.InstancedMesh(part.geometry, part.material, chunk.placements.length);
+            batch.position.set(chunk.centerX, 0, chunk.centerZ);
+            batch.frustumCulled = true;
+            chunk.placements.forEach((placement, index) => {
+              position.set(placement.x - chunk.centerX, placement.y, placement.z - chunk.centerZ);
+              quaternion.setFromAxisAngle(up, placement.yaw);
+              scale.setScalar(placement.scale);
+              transform.compose(position, quaternion, scale).multiply(part.matrixWorld);
+              batch.setMatrixAt(index, transform);
+            });
+            batch.instanceMatrix.needsUpdate = true;
+            batch.castShadow = state.qualityTier !== 'low';
+            batch.receiveShadow = true;
+            worldForestModelRoot.add(batch);
           });
-          batch.instanceMatrix.needsUpdate = true;
-          batch.castShadow = state.qualityTier !== 'low';
-          batch.receiveShadow = true;
-          worldForestModelRoot.add(batch);
         });
       };
 
-      addTreeInstances(sources[0], worldForestTreePlacements);
-
+      const allTreePlacements = worldForestTreePlacements.slice();
       gameIslandDecorations.forEach((island, index) => {
-        const source = sources[0];
         const treeCount = island.radius >= 40 ? 3 : 1;
         for (let treeIndex = 0; treeIndex < treeCount; treeIndex++) {
           const angle = island.seed * 1.31 + (treeIndex + index * 0.35) * Math.PI * 0.66;
-          const tree = fitGameModel(source, new THREE.Vector3(7, 13, 7));
           const distance = island.radius * (0.18 + treeIndex * 0.18);
           const crownRadius = island.radius * 0.74;
           const crownHeight = crownRadius * 0.62 * Math.sqrt(1 - (distance / crownRadius) ** 2);
-          tree.position.set(
-            Math.cos(angle) * distance,
-            island.radius * 0.22 - 0.65 + crownHeight,
-            Math.sin(angle) * distance
-          );
-          island.root.add(tree);
+          allTreePlacements.push({
+            x: island.x + Math.cos(angle) * distance,
+            y: island.radius * 0.22 - 0.65 + crownHeight,
+            z: island.z + Math.sin(angle) * distance,
+            yaw: 0,
+            scale: 0.87,
+          });
         }
       });
+      addTreeInstances(sources[0], allTreePlacements);
 
       worldForestFallbackRoot.visible = false;
       worldForestModelRoot.visible = true;
@@ -7320,6 +7556,16 @@
           house.rotation.y = (index % 4) * Math.PI / 2;
           scene.add(house);
           cityBuildingBounds.push({ x, z, halfX: 6.5, halfZ: 6.5 });
+        });
+        gameState.outposts.forEach((outpost) => {
+          if (!outpost.tent) return;
+          outpost.root.remove(outpost.tent);
+          outpost.tent.geometry.dispose();
+          const cabin = fitGameModel(source, new THREE.Vector3(7, 7, 7));
+          cabin.position.set(-1.35, 0.18, 0.6);
+          cabin.rotation.y = Math.PI / 6;
+          outpost.root.add(cabin);
+          outpost.tent = null;
         });
       } else if (key === 'palm') {
         for (let index = 0; index < 14; index++) {
@@ -8170,12 +8416,15 @@
       state.shipSpeedKnots = 0;
       state.vehicleDriftAngle = 0;
       if (vehicle.type === 'plane') {
-        state.flight.throttle = 0.28;
-        state.flight.pitch = 0;
+        state.flight.throttle = 0.75;
         state.flight.pitchRate = 0;
-        state.flight.roll = 0;
+        state.flight.rollRate = 0;
+        state.flight.yawRate = 0;
         state.flight.verticalSpeed = 0;
         state.flight.stalled = false;
+        state.flight.angleOfAttack = 0;
+        state.flight.velocity.set(Math.sin(vehicle.heading) * 90, 0, Math.cos(vehicle.heading) * 90);
+        state.flight.orientation.setFromEuler(new THREE.Euler(-0.05, vehicle.heading, 0, 'YXZ'));
       } else if (vehicle.type === 'tank') {
         state.tankTurretYaw = 0;
         state.tankGunElevation = 0.08;
@@ -8198,9 +8447,10 @@
         activeVehicleModel = createVehicleModel(vehicle.type);
         landVehicleRoot.add(activeVehicleModel);
         const ground = walkSurfaceHeight(state.shipX, state.shipZ) || 0;
-        const height = vehicle.type === 'plane' ? 8 : 0.12;
+        const height = vehicle.type === 'plane' ? 140 : 0.12;
         landVehicleRoot.position.set(state.shipX, ground + height, state.shipZ);
-        landVehicleRoot.rotation.set(0, state.shipHeadingRad, 0);
+        if (vehicle.type === 'plane') landVehicleRoot.quaternion.copy(state.flight.orientation);
+        else landVehicleRoot.rotation.set(0, state.shipHeadingRad, 0);
         landVehicleRoot.visible = true;
         state.waterlineOffset = landVehicleRoot.position.y;
       }
@@ -8372,48 +8622,202 @@
 
       const palmCount = radius >= 40 ? 5 : 3;
       const palmHeight = radius >= 40 ? 9 : 4.5;
+      const trunks = new THREE.InstancedMesh(gameIslandPalmTrunkGeometry, gamePalmMaterial, palmCount);
+      const frondCount = radius >= 40 ? 3 : 4;
+      const leaves = new THREE.InstancedMesh(gameIslandPalmLeafGeometry, gamePalmLeafMaterial, palmCount * frondCount);
       for (let i = 0; i < palmCount; i++) {
         const angle = seed * 1.71 + i * Math.PI * 2 / palmCount;
         const distance = radius * (0.25 + (i % 2) * 0.12);
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.25, palmHeight, 6), gamePalmMaterial);
-        trunk.position.set(Math.cos(angle) * distance, palmHeight * 0.5 - 0.25, Math.sin(angle) * distance);
-        trunk.rotation.z = Math.cos(angle) * 0.12;
-        trunk.rotation.x = Math.sin(angle) * 0.12;
-        island.add(trunk);
-        const frondCount = radius >= 40 ? 3 : 4;
+        islandTransformPosition.set(Math.cos(angle) * distance, palmHeight * 0.5 - 0.25, Math.sin(angle) * distance);
+        islandTransformEuler.set(Math.sin(angle) * 0.12, 0, Math.cos(angle) * 0.12);
+        islandTransformQuaternion.setFromEuler(islandTransformEuler);
+        islandTransformScale.set(1, palmHeight, 1);
+        trunks.setMatrixAt(i, islandTransformMatrix.compose(islandTransformPosition, islandTransformQuaternion, islandTransformScale));
         for (let frond = 0; frond < frondCount; frond++) {
-          const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.65, palmHeight * 0.78, 5), gamePalmLeafMaterial);
           const spread = angle + frond * Math.PI * 2 / frondCount;
-          leaf.position.set(
-            trunk.position.x + Math.cos(spread) * palmHeight * 0.3,
+          islandTransformPosition.set(
+            islandTransformPosition.x + Math.cos(spread) * palmHeight * 0.3,
             palmHeight * 0.88,
-            trunk.position.z + Math.sin(spread) * palmHeight * 0.3
+            islandTransformPosition.z + Math.sin(spread) * palmHeight * 0.3
           );
-          leaf.rotation.z = Math.sin(spread) * 0.95;
-          leaf.rotation.x = Math.cos(spread) * 0.95;
-          leaf.rotation.y = -spread;
-          island.add(leaf);
+          islandTransformEuler.set(Math.cos(spread) * 0.95, -spread, Math.sin(spread) * 0.95);
+          islandTransformQuaternion.setFromEuler(islandTransformEuler);
+          islandTransformScale.set(1, palmHeight * 0.78, 1);
+          leaves.setMatrixAt(i * frondCount + frond,
+            islandTransformMatrix.compose(islandTransformPosition, islandTransformQuaternion, islandTransformScale));
         }
       }
+      trunks.instanceMatrix.needsUpdate = true;
+      leaves.instanceMatrix.needsUpdate = true;
+      island.add(trunks, leaves);
 
+      const rocks = new THREE.InstancedMesh(gameIslandRockGeometry, gameIslandRockMaterial, 3);
       for (let i = 0; i < 3; i++) {
         const angle = seed + i * 2.1;
-        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(radius * (0.12 + i * 0.012), 0), gameIslandRockMaterial);
-        rock.position.set(Math.cos(angle) * radius * 0.62, -0.8, Math.sin(angle) * radius * 0.62);
-        rock.scale.y = 0.72;
-        island.add(rock);
+        const rockRadius = radius * (0.12 + i * 0.012);
+        islandTransformPosition.set(Math.cos(angle) * radius * 0.62, -0.8, Math.sin(angle) * radius * 0.62);
+        islandTransformQuaternion.identity();
+        islandTransformScale.set(rockRadius, rockRadius * 0.72, rockRadius);
+        rocks.setMatrixAt(i, islandTransformMatrix.compose(islandTransformPosition, islandTransformQuaternion, islandTransformScale));
       }
+      rocks.instanceMatrix.needsUpdate = true;
+      island.add(rocks);
 
       island.position.set(x, 0, z);
       island.traverse((part) => {
         if (part.isMesh) {
-          part.castShadow = true;
+          part.castShadow = state.qualityTier !== 'low';
           part.receiveShadow = true;
         }
       });
       scene.add(island);
       gameIslandDecorations.push({ root: island, x, z, radius, seed });
       return island;
+    }
+
+    function createExpandedArchipelago() {
+      const islands = [];
+      for (let row = 0; row < 6; row++) {
+        for (let column = 0; column < 10; column++) {
+          let randomState = (Math.imul(row + 1, 73856093) ^ Math.imul(column + 1, 19349663) ^ 0x9e3779b9) >>> 0;
+          const random = () => {
+            randomState = (Math.imul(randomState, 1664525) + 1013904223) >>> 0;
+            return randomState / 4294967296;
+          };
+          const x = -7200 + column * 1600 + (random() - 0.5) * 420;
+          const z = -5500 + row * 2200 + (random() - 0.5) * 500;
+          const radius = 42 + Math.floor(random() * 78);
+          const island = { x, z, radius, seed: random() * Math.PI * 2 };
+          islands.push(island);
+          gameState.islands.push(island);
+        }
+      }
+
+      rebuildIslandSpatialIndex();
+      islands.forEach((island) => createGameIsland(island.x, island.z, island.radius, island.seed));
+
+      const outpostNames = [
+        'Northwatch', 'Glasswater', 'Driftwood', 'Far Lantern',
+        'Stormbreak', 'Cinder Point', 'Bluehaven', 'Westmark',
+      ];
+      for (let index = 2; index < islands.length; index += 8) {
+        const island = islands[index];
+        const offset = island.radius * 0.12;
+        createSupplyOutpost(
+          outpostNames[Math.floor(index / 8) % outpostNames.length],
+          island.x + offset,
+          island.z - offset
+        );
+      }
+    }
+
+    function createSupplyOutpost(name, x, z) {
+      const root = new THREE.Group();
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(5.8, 6.2, 0.24, 12), gameIslandRockMaterial);
+      pad.position.y = 0.06;
+      root.add(pad);
+
+      const tent = new THREE.Mesh(new THREE.ConeGeometry(2.6, 2.7, 6), outpostCanvasMaterial);
+      tent.position.set(-1.35, 1.48, 0.6);
+      tent.rotation.y = Math.PI / 6;
+      root.add(tent);
+      const cratePositions = [[1.9, 0.65, 1.3], [3.15, 0.65, 0.9], [2.5, 0.65, 2.1]];
+      cratePositions.forEach((position, index) => {
+        const crate = new THREE.Mesh(
+          new THREE.BoxGeometry(index === 0 ? 1.2 : 0.95, 1.1, 0.95),
+          outpostWoodMaterial
+        );
+        crate.position.set(position[0], position[1], position[2]);
+        crate.rotation.y = index * 0.31;
+        root.add(crate);
+      });
+
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.09, 6.2, 6), outpostWoodMaterial);
+      mast.position.set(-3.55, 3.1, -2.7);
+      root.add(mast);
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.38, 8, 6), outpostBeaconMaterial);
+      beacon.position.set(-3.55, 6.35, -2.7);
+      root.add(beacon);
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.05, 0.28, 8, 6, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0x66e4ff, transparent: true, opacity: 0.11, depthWrite: false })
+      );
+      beam.position.set(-3.55, 10.1, -2.7);
+      root.add(beam);
+
+      const ground = walkSurfaceHeight(x, z);
+      root.position.set(x, ground === null ? 0 : ground, z);
+      root.traverse((part) => {
+        if (!part.isMesh) return;
+        part.castShadow = state.qualityTier !== 'low';
+        part.receiveShadow = true;
+      });
+      scene.add(root);
+      const outpost = { name, x, z, root, tent, discovered: false, stock: 3, restockTimer: 0 };
+      gameState.outposts.push(outpost);
+      return outpost;
+    }
+
+    function nearestSupplyOutpost(maxDistance) {
+      let nearest = null;
+      let distance = maxDistance;
+      gameState.outposts.forEach((outpost) => {
+        const nextDistance = Math.hypot(outpost.x - state.shipX, outpost.z - state.shipZ);
+        if (nextDistance < distance) {
+          nearest = outpost;
+          distance = nextDistance;
+        }
+      });
+      return nearest ? { outpost: nearest, distance } : null;
+    }
+
+    function resupplyAtOutpost(outpost) {
+      if (!outpost.discovered) {
+        outpost.discovered = true;
+        gameState.gold += 40;
+        showToast(`${outpost.name} charted. +40 gold discovery reward.`);
+      }
+      if (outpost.stock <= 0) {
+        showToast(`${outpost.name} is out of supplies. Check back after its stores are restocked.`);
+        return;
+      }
+      outpost.stock--;
+      gameState.survival.food = 100;
+      gameState.survival.water = 100;
+      gameState.health = Math.min(gameState.maxHealth, gameState.health + 25);
+      showToast(`${outpost.name} resupplied: food, water, and hull patched. ${outpost.stock} crates remain.`);
+      updateGameHud(true);
+    }
+
+    function updateSurvival(dt) {
+      const survival = gameState.survival;
+      const previousFood = survival.food;
+      const previousWater = survival.water;
+      survival.food = Math.max(0, survival.food - dt * 0.035);
+      survival.water = Math.max(0, survival.water - dt * 0.065);
+      if ((previousFood > 20 && survival.food <= 20) || (previousWater > 20 && survival.water <= 20)) {
+        showToast('Supplies running low. Resupply at a beacon outpost.');
+      }
+
+      gameState.outposts.forEach((outpost) => {
+        if (outpost.stock >= 3) return;
+        outpost.restockTimer += dt;
+        if (outpost.restockTimer >= 90) {
+          outpost.restockTimer %= 90;
+          outpost.stock = Math.min(3, outpost.stock + 1);
+        }
+      });
+
+      if (survival.food <= 0 || survival.water <= 0) {
+        survival.damageTimer += dt;
+        if (survival.damageTimer >= 10) {
+          survival.damageTimer = 0;
+          damagePlayerHull(2);
+          showToast('Starvation or dehydration is damaging your hull. Find supplies.');
+        }
+      } else {
+        survival.damageTimer = 0;
+      }
     }
 
     const echoRelayOrder = ['tide', 'gale', 'ember'];
@@ -8473,7 +8877,7 @@
         relay.active = false;
         relay.glow.emissiveIntensity = 0.45;
       });
-      dom.gameStory.textContent = 'Recovered log: Tide → Gale → Ember. Find the three Echo Relays across the archipelago.';
+      dom.gameStory.textContent = 'Recovered log: Tide → Gale → Ember. Chart remote beacon outposts for food, water, and hull repairs.';
     }
 
     function activateEchoRelay(id, fromNetwork) {
@@ -8659,7 +9063,7 @@
           0,
           state.shipZ + Math.cos(angle) * distance
         );
-        gameState.islands.forEach((island) => {
+        islandsAt(enemy.root.position.x, enemy.root.position.z).forEach((island) => {
           const dx = enemy.root.position.x - island.x;
           const dz = enemy.root.position.z - island.z;
           const islandDistance = Math.max(Math.hypot(dx, dz), 0.001);
@@ -8842,12 +9246,20 @@
       if (!force && gameState.hudTimer < 0.3) return;
       gameState.hudTimer = 0;
       const healthPercent = Math.max(0, gameState.health / gameState.maxHealth * 100);
+      const foodPercent = Math.max(0, gameState.survival.food);
+      const waterPercent = Math.max(0, gameState.survival.water);
       dom.gameGold.textContent = String(gameState.gold);
       dom.gameWave.textContent = String(gameState.wave);
       dom.gameSunk.textContent = String(gameState.sunk);
       dom.gameHealth.textContent = `${Math.ceil(gameState.health)} / ${gameState.maxHealth}`;
       dom.gameHealthBar.style.width = `${healthPercent}%`;
       dom.gameHealthBar.className = `h-full rounded-full transition-[width] duration-300 ${healthPercent < 30 ? 'bg-gradient-to-r from-rose-700 to-red-400' : healthPercent < 60 ? 'bg-gradient-to-r from-amber-600 to-yellow-300' : 'bg-gradient-to-r from-emerald-500 to-lime-300'}`;
+      dom.gameFood.textContent = `${Math.ceil(foodPercent)}%`;
+      dom.gameFoodBar.style.width = `${foodPercent}%`;
+      dom.gameFoodBar.className = `h-full rounded-full transition-[width] duration-300 ${foodPercent < 20 ? 'bg-rose-500' : 'bg-amber-400'}`;
+      dom.gameWater.textContent = `${Math.ceil(waterPercent)}%`;
+      dom.gameWaterBar.style.width = `${waterPercent}%`;
+      dom.gameWaterBar.className = `h-full rounded-full transition-[width] duration-300 ${waterPercent < 20 ? 'bg-rose-500' : 'bg-sky-400'}`;
       dom.gameObjective.textContent = gameState.nextWaveTimer > 0
         ? `Waters clear • Next wave in ${Math.ceil(gameState.nextWaveTimer)}s`
         : `Sink the raiders • Wave ${gameState.wave}${gameState.wave % 5 === 0 ? ' • Boss wave' : ''}`;
@@ -8913,6 +9325,14 @@
       gameState.over = false;
       gameState.nextWaveTimer = 0;
       gameState.fireCooldown = 0;
+      gameState.survival.food = 100;
+      gameState.survival.water = 100;
+      gameState.survival.damageTimer = 0;
+      gameState.outposts.forEach((outpost) => {
+        outpost.discovered = false;
+        outpost.stock = 3;
+        outpost.restockTimer = 0;
+      });
       resetEchoRelays();
       resetPlayerToHarbor();
       dom.gameOverOverlay.classList.add('hidden');
@@ -8929,8 +9349,14 @@
     function updateGameCombat(dt) {
       gameState.fireCooldown = Math.max(0, gameState.fireCooldown - dt);
       gameState.hudTimer += dt;
+      updateSurvival(dt);
       if (gameState.vehicleType === 'foot') {
         updateGameHud(false);
+        const outpost = nearestSupplyOutpost(16);
+        if (outpost) {
+          const action = outpost.outpost.stock > 0 ? 'press E to resupply' : 'stores restocking';
+          dom.gameTarget.textContent = `BEACON OUTPOST ${outpost.outpost.name} • ${Math.ceil(outpost.distance)}m • ${action}`;
+        }
         return;
       }
       let aliveCount = 0;
@@ -9130,6 +9556,8 @@
       createGameIsland(710, -280, 76, 2.5);
       createGameIsland(750, 280, 60, 0.6);
       createGameIsland(260, 585, 68, 3.2);
+      createExpandedArchipelago();
+      createSupplyOutpost('Harbor Rest', 572, 28);
       createWorldGrassCover();
       createEchoRelay('tide', 110, -302);
       createEchoRelay('gale', -378, -255);
@@ -9137,7 +9565,7 @@
       createParkedVehicle('boat', 12, 0, Math.PI / 2);
       createParkedVehicle('car', 83, 8, 0);
       createParkedVehicle('tank', 104, -17, 0);
-      createParkedVehicle('plane', 127, 24, Math.PI / 2);
+      createParkedVehicle('plane', 66, 12, -Math.PI / 2);
       createParkedVehicle('car', 705, -275, Math.PI / 3);
       createParkedVehicle('tank', 738, 279, -Math.PI / 2);
       loadBundledWorldModels();
@@ -9200,9 +9628,12 @@
       } else if (e.code === keyBindings.interact && !e.repeat && !['tank', 'plane'].includes(gameState.vehicleType)) {
         if (gameState.vehicleType === 'foot') {
           const relay = nearestEchoRelay(5);
+          const outpost = nearestSupplyOutpost(8);
           const nearby = nearestParkedVehicle(14);
           if (relay) {
             activateEchoRelay(relay.relay.id, false);
+          } else if (outpost) {
+            resupplyAtOutpost(outpost.outpost);
           } else if (nearby) {
             enterParkedVehicle(nearby.vehicle);
           } else {
