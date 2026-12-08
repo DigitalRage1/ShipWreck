@@ -3354,7 +3354,7 @@
       const cfg = QUALITY_TIERS[tierKey] || QUALITY_TIERS.low;
       state.qualityTier = tierKey;
       if (worldGrassCover) {
-        const grassCounts = { low: 800, medium: 1500, high: 2500, ultra: 3600 };
+        const grassCounts = { low: 1600, medium: 3500, high: 6000, ultra: 9000 };
         worldGrassCover.count = Math.min(worldGrassCover.userData.instanceCapacity, grassCounts[tierKey] || grassCounts.low);
       }
 
@@ -6933,7 +6933,7 @@
     const worldForestFallbackRoot = new THREE.Group();
     const worldForestModelRoot = new THREE.Group();
     const worldForestTreePlacements = [];
-    const worldForestTreeModelKeys = ['forestTrees', 'forestTallTrees'];
+    const worldForestTreeModelKeys = ['forestTrees'];
     const landVehiclePaint = new THREE.MeshStandardMaterial({ color: 0x2d6d81, roughness: 0.55, metalness: 0.32 });
     const landVehicleDark = new THREE.MeshStandardMaterial({ color: 0x202a32, roughness: 0.8, metalness: 0.18 });
     const landVehicleGlass = new THREE.MeshStandardMaterial({ color: 0x8bc9dd, roughness: 0.24, metalness: 0.12 });
@@ -6945,6 +6945,9 @@
     const landWindowMaterial = new THREE.MeshStandardMaterial({ color: 0x9ac4ce, roughness: 0.25, metalness: 0.14, emissive: 0x1d3940, emissiveIntensity: 0.3 });
     const forestTrunkMaterial = new THREE.MeshStandardMaterial({ color: 0x59402c, roughness: 1 });
     const forestCanopyMaterial = new THREE.MeshStandardMaterial({ color: 0x315b3b, roughness: 1 });
+    let worldForestLeafAlphaMap = null;
+    let worldForestLeafAlphaReady = false;
+    let worldGroundTexturesRequested = false;
     let activeVehicleModel = null;
     const parkedVehicles = [];
     let occupiedVehicle = null;
@@ -6958,6 +6961,56 @@
     scene.add(worldForestFallbackRoot, worldForestModelRoot);
     landVehicleRoot.visible = false;
     worldForestModelRoot.visible = false;
+
+    function loadWorldGroundTextures() {
+      if (worldGroundTexturesRequested) return;
+      worldGroundTexturesRequested = true;
+      const textureLoader = new THREE.TextureLoader();
+      const repeat = landRadius * 2.18 / 22;
+      const configureTexture = (texture) => {
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.RepeatWrapping;
+        texture.repeat.set(repeat, repeat);
+        texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      };
+      const diffuseUrl = new URL('./assets/textures/grass-ground-diffuse-1k.jpg', document.baseURI).href;
+      textureLoader.load(
+        diffuseUrl,
+        (texture) => {
+          configureTexture(texture);
+          texture.encoding = THREE.sRGBEncoding;
+          landGroundMaterial.map = texture;
+          gameIslandGrassMaterial.map = texture;
+          landGroundMaterial.needsUpdate = true;
+          gameIslandGrassMaterial.needsUpdate = true;
+          groundDetailTexture.dispose();
+        },
+        undefined,
+        (error) => {
+          console.error('Failed to load the Poly Haven grass ground texture:', error);
+          showToast('Could not load the grass ground texture; using procedural terrain detail.');
+        }
+      );
+
+      const normalUrl = new URL('./assets/textures/grass-ground-normal-1k.jpg', document.baseURI).href;
+      textureLoader.load(
+        normalUrl,
+        (texture) => {
+          configureTexture(texture);
+          landGroundMaterial.normalMap = texture;
+          gameIslandGrassMaterial.normalMap = texture;
+          landGroundMaterial.normalScale.set(0.36, 0.36);
+          gameIslandGrassMaterial.normalScale.set(0.3, 0.3);
+          landGroundMaterial.needsUpdate = true;
+          gameIslandGrassMaterial.needsUpdate = true;
+        },
+        undefined,
+        (error) => {
+          console.error('Failed to load the Poly Haven grass ground normal map:', error);
+          showToast('Could not load the ground normal map; terrain will use its color texture only.');
+        }
+      );
+    }
 
     function fitGameModel(source, targetSize) {
       let containsSkinnedMesh = false;
@@ -6992,6 +7045,29 @@
       return model;
     }
 
+    function applyWorldForestLeafAlpha(source) {
+      if (!worldForestLeafAlphaMap) return;
+      source.traverse((part) => {
+        if (!part.isMesh) return;
+        const applyAlphaMap = (material) => {
+          if (!material.name.toLowerCase().includes('leaves') || material.alphaMap === worldForestLeafAlphaMap) {
+            return material;
+          }
+          const leafMaterial = material.clone();
+          leafMaterial.alphaMap = worldForestLeafAlphaMap;
+          leafMaterial.alphaTest = 0.42;
+          leafMaterial.transparent = false;
+          leafMaterial.depthWrite = true;
+          leafMaterial.side = THREE.DoubleSide;
+          leafMaterial.needsUpdate = true;
+          return leafMaterial;
+        };
+        part.material = Array.isArray(part.material)
+          ? part.material.map(applyAlphaMap)
+          : applyAlphaMap(part.material);
+      });
+    }
+
     function createWorldTreeModels() {
       const sources = worldForestTreeModelKeys.map((key) => gameModelTemplates[key]);
       if (!worldForestTreePlacements.length || sources.some((source) => !source)) return;
@@ -7020,16 +7096,10 @@
         });
       };
 
-      const smallTreePlacements = [];
-      const tallTreePlacements = [];
-      worldForestTreePlacements.forEach((placement, index) => {
-        (index % 5 === 0 ? tallTreePlacements : smallTreePlacements).push(placement);
-      });
-      addTreeInstances(sources[0], smallTreePlacements);
-      addTreeInstances(sources[1], tallTreePlacements);
+      addTreeInstances(sources[0], worldForestTreePlacements);
 
       gameIslandDecorations.forEach((island, index) => {
-        const source = sources[index % 4 === 0 ? 1 : 0];
+        const source = sources[0];
         const treeCount = island.radius >= 40 ? 3 : 1;
         for (let treeIndex = 0; treeIndex < treeCount; treeIndex++) {
           const angle = island.seed * 1.31 + (treeIndex + index * 0.35) * Math.PI * 0.66;
@@ -7048,6 +7118,13 @@
 
       worldForestFallbackRoot.visible = false;
       worldForestModelRoot.visible = true;
+    }
+
+    function tryCreateWorldTreeModels() {
+      if (!worldForestLeafAlphaReady) return;
+      const source = gameModelTemplates.forestTrees;
+      if (source && worldForestLeafAlphaMap) applyWorldForestLeafAlpha(source);
+      createWorldTreeModels();
     }
 
     function addBundledModelDecorations(key) {
@@ -7100,14 +7177,30 @@
 
     function loadBundledWorldModels() {
       if (!gltfLoader) return;
+      const leafAlphaUrl = new URL('./assets/textures/tree-small-02-leaves-alpha-1k.jpg', document.baseURI).href;
+      new THREE.TextureLoader().load(
+        leafAlphaUrl,
+        (texture) => {
+          texture.flipY = false;
+          worldForestLeafAlphaMap = texture;
+          worldForestLeafAlphaReady = true;
+          tryCreateWorldTreeModels();
+        },
+        undefined,
+        (error) => {
+          console.error('Failed to load the Poly Haven tree leaf opacity map:', error);
+          showToast('Could not load the tree leaf opacity map; leaves will use their opaque fallback.');
+          worldForestLeafAlphaReady = true;
+          tryCreateWorldTreeModels();
+        }
+      );
       const assets = [
         ['cityBuildingA', 'building-small-a.glb'],
         ['cityBuildingB', 'building-small-b.glb'],
         ['cityBuildingC', 'building-small-c.glb'],
         ['cityBuildingD', 'building-small-d.glb'],
         ['cityBuildingGarage', 'building-garage.glb'],
-        ['forestTrees', 'grass-trees.glb'],
-        ['forestTallTrees', 'grass-trees-tall.glb'],
+        ['forestTrees', 'tree-small-02-simplified.glb'],
         ['sportsCar', 'sports-car.glb'],
         ['tank', 'tank.glb'],
         ['plane', 'airplane.glb'],
@@ -7122,7 +7215,7 @@
           (gltf) => {
             gameModelTemplates[key] = gltf.scene;
             if (cityBuildingModelKeys.includes(key)) createCityBuildingModels();
-            if (worldForestTreeModelKeys.includes(key)) createWorldTreeModels();
+            if (worldForestTreeModelKeys.includes(key)) tryCreateWorldTreeModels();
             addBundledModelDecorations(key);
             const parkedType = key === 'sportsCar' ? 'car' : key === 'sailboat' ? 'boat' : key;
             if (['boat', 'car', 'tank', 'plane'].includes(parkedType)) {
@@ -7590,8 +7683,8 @@
 
     function createWorldGrassCover() {
       if (worldGrassCover) return;
-      const maxCount = 3600;
-      const mainlandCount = 2600;
+      const maxCount = 9000;
+      const mainlandCount = 6500;
       const islandCount = maxCount - mainlandCount;
       const placements = [];
       const roadDistance = (x, z) => {
@@ -7650,7 +7743,7 @@
         worldGrassCover.setMatrixAt(index, matrix);
         worldGrassCover.setColorAt(index, palette[index % palette.length]);
       });
-      worldGrassCover.count = Math.min(placements.length, { low: 800, medium: 1500, high: 2500, ultra: maxCount }[state.qualityTier] || 800);
+      worldGrassCover.count = Math.min(placements.length, { low: 1600, medium: 3500, high: 6000, ultra: maxCount }[state.qualityTier] || 1600);
       worldGrassCover.instanceMatrix.needsUpdate = true;
       if (worldGrassCover.instanceColor) worldGrassCover.instanceColor.needsUpdate = true;
       worldGrassCover.castShadow = false;
@@ -8764,6 +8857,7 @@
     }
 
     function startVoyage() {
+      loadWorldGroundTextures();
       gameState.islands = [
         { x: -142, z: 92, radius: 18 },
         { x: 110, z: -302, radius: 15 },
