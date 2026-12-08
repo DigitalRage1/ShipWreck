@@ -33,4 +33,4 @@ Raider waves, enemy health, salvage, and upgrades still run locally on each play
 - **E** activates nearby Echo Relays or greets a nearby crewmate; solve the Tide → Gale → Ember sequence for a gold reward. **F** fires from vehicles or spars with a nearby crew member on foot; **R** spends 25 gold to repair; **U** upgrades weapons. Recover floating salvage, clear waves for a bonus, and face a boss every fifth wave.
 - **C** cycle cameras, **G** walk the boat deck, **H** hide/show the HUD.
 - Choose Low, Medium, High, or Ultra graphics in the Realism bar. Low starts selected for Chromebook-friendly play.
-- Open **Deck radio • MP3 player** to select audio files from your device. Playback stays local to your browser; the game does not upload or redistribute music.
+- Open **Deck radio • MP3 player** for the bundled soundtrack in `assets/music/`. Selecting files from your device appends them to the playlist; those local selections stay in your browser and are never uploaded or shared.

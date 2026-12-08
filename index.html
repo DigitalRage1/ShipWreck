@@ -339,7 +339,7 @@
 
       <details class="rounded-xl border border-emerald-400/25 bg-slate-900/70 p-3.5">
         <summary class="cursor-pointer text-xs font-bold uppercase tracking-wider text-emerald-200">Deck radio • MP3 player</summary>
-        <p class="mt-1.5 text-[10px] leading-relaxed text-slate-400">Choose audio files from your device. Tracks stay local and are never uploaded or shared.</p>
+        <p class="mt-1.5 text-[10px] leading-relaxed text-slate-400">Bundled soundtrack is ready to play. Choose files from your device to append local tracks; those files are never uploaded or shared.</p>
         <input id="music-file-input" type="file" accept="audio/*,.mp3" multiple class="mt-2 block w-full text-[10px] text-slate-300 file:mr-2 file:rounded-lg file:border-0 file:bg-emerald-500/20 file:px-2 file:py-1.5 file:text-[10px] file:font-semibold file:text-emerald-100" />
         <select id="music-track-select" aria-label="Playlist" size="3" class="mt-2 w-full rounded-lg border border-white/10 bg-slate-950 px-2 py-1.5 text-[10px] text-slate-100"></select>
         <div class="mt-2 flex items-center justify-center gap-2">
@@ -1325,7 +1325,27 @@
       });
     });
 
-    const musicTracks = [];
+    const bundledMusicFiles = [
+      '1-10 - Grandma - Destruction.mp3',
+      '3-24 BITE ME - Nightcore_d AGAIN.mp3',
+      'D-XJ. The Reach of Darkness.mp3',
+      'Final Fantasy VIII - Force Your Way _ EPIC ORCHESTRAL REMIX.mp3',
+      'Flowers Parody _ David Lopez 4.mp3',
+      'Megalovania (Doom Version) [HQ] from Undertale by Geoffrey Day.mp3',
+      'Overworld Theme (Extended Version) - New Super Mario Bros..mp3',
+      'Piccolo\'s Battle Theme (Dragon Ball Z) (M711).mp3',
+      'Special World 8 (Crown) - Super Mario 3D Land.mp3',
+      'Storyfell OST - Vehement 4.mp3',
+      'Ultra Instinct [Extra Powerful OST MIX].mp3',
+      '「Dragon Ball Z」BATTLE THEME -EXTENDED ARRANGE「M811」.mp3',
+      '【Undertale 音乐】 _That Song That Might Play When You_128 kbps.mp3'
+    ];
+    const musicTracks = bundledMusicFiles.map((name) => ({
+      name,
+      url: new URL(`assets/music/${encodeURIComponent(name)}`, document.baseURI).href,
+      isLocalFile: false
+    }));
+    const localMusicKeys = new Set();
     let activeMusicTrack = -1;
     let musicShuffle = false;
     function formatMusicTime(seconds) {
@@ -1362,14 +1382,7 @@
         : (activeMusicTrack + direction + musicTracks.length) % musicTracks.length;
       selectMusicTrack(next, true);
     }
-    dom.musicFileInput.addEventListener('change', () => {
-      musicTracks.forEach((track) => URL.revokeObjectURL(track.url));
-      musicTracks.length = 0;
-      Array.from(dom.musicFileInput.files || []).forEach((file) => {
-        if (file.type.startsWith('audio/') || /\.mp3$/i.test(file.name)) {
-          musicTracks.push({ name: file.name, url: URL.createObjectURL(file) });
-        }
-      });
+    function renderMusicTrackOptions() {
       dom.musicTrackSelect.replaceChildren();
       musicTracks.forEach((track, index) => {
         const option = document.createElement('option');
@@ -1377,12 +1390,23 @@
         option.textContent = track.name;
         dom.musicTrackSelect.appendChild(option);
       });
-      if (musicTracks.length) {
+      if (activeMusicTrack >= 0) dom.musicTrackSelect.value = String(activeMusicTrack);
+    }
+    renderMusicTrackOptions();
+    if (musicTracks.length) selectMusicTrack(0, false);
+    dom.musicFileInput.addEventListener('change', () => {
+      Array.from(dom.musicFileInput.files || []).forEach((file) => {
+        if (file.type.startsWith('audio/') || /\.mp3$/i.test(file.name)) {
+          const key = `${file.name}:${file.size}:${file.lastModified}`;
+          if (localMusicKeys.has(key)) return;
+          localMusicKeys.add(key);
+          musicTracks.push({ name: file.name, url: URL.createObjectURL(file), isLocalFile: true });
+        }
+      });
+      renderMusicTrackOptions();
+      if (activeMusicTrack < 0 && musicTracks.length) {
         selectMusicTrack(0, false);
       } else {
-        activeMusicTrack = -1;
-        dom.gameMusic.removeAttribute('src');
-        dom.gameMusic.load();
         updateMusicReadout();
       }
     });
@@ -1419,7 +1443,9 @@
     dom.gameMusic.addEventListener('play', updateMusicReadout);
     dom.gameMusic.addEventListener('pause', updateMusicReadout);
     dom.gameMusic.addEventListener('ended', () => advanceMusicTrack(1));
-    window.addEventListener('beforeunload', () => musicTracks.forEach((track) => URL.revokeObjectURL(track.url)));
+    window.addEventListener('beforeunload', () => musicTracks.forEach((track) => {
+      if (track.isLocalFile) URL.revokeObjectURL(track.url);
+    }));
     dom.gameMusic.volume = Number(dom.musicVolume.value);
     updateMusicReadout();
 
