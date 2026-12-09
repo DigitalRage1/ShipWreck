@@ -5187,9 +5187,10 @@
       return islandSpatialIndex.get(islandSpatialKey(cellX, cellZ)) || [];
     }
 
-    function sampleArchipelagoHeight(x, z) {
+    function sampleArchipelagoHeight(x, z, ignoredIsland = null) {
       for (const island of islandsAt(x, z)) {
         if (island.x === landCenterX && island.z === 0) continue;
+        if (ignoredIsland && island.x === ignoredIsland.x && island.z === ignoredIsland.z) continue;
         const dx = (x - island.x) / (island.radius * 1.16);
         const dz = (z - island.z) / (island.radius * 1.16);
         if (Math.hypot(dx, dz) > 1) continue;
@@ -5203,6 +5204,61 @@
         return 0.8;
       }
       return null;
+    }
+
+    // Hide scenery only when sampled rays to its bounds are blocked by land.
+    function terrainBlocksOcclusionRay(targetX, targetY, targetZ, ignoredIsland) {
+      const start = camera.position;
+      const dx = targetX - start.x;
+      const dy = targetY - start.y;
+      const dz = targetZ - start.z;
+      const distance = Math.hypot(dx, dy, dz);
+      if (distance < 220 || distance > 6500) return false;
+
+      const steps = Math.ceil(distance / 40);
+      for (let step = 2; step < steps - 2; step++) {
+        const t = step / steps;
+        const x = start.x + dx * t;
+        const z = start.z + dz * t;
+        let surface = sampleLandHeight(x, z);
+        if (surface !== null) {
+          surface = sampleRenderedLandHeight(x, z);
+        } else {
+          surface = sampleArchipelagoHeight(x, z, ignoredIsland);
+        }
+        if (surface !== null && surface > start.y + dy * t + 1.5) return true;
+      }
+      return false;
+    }
+
+    function isTerrainOccluded(target) {
+      const x0 = target.x - target.halfX;
+      const x1 = target.x + target.halfX;
+      const z0 = target.z - target.halfZ;
+      const z1 = target.z + target.halfZ;
+      const points = target.points || [
+        [target.x, target.z],
+        [x0, z0],
+        [x0, z1],
+        [x1, z0],
+        [x1, z1],
+      ];
+      return points.every(([x, z]) => terrainBlocksOcclusionRay(x, target.y, z, target.ignoredIsland));
+    }
+
+    function updateTerrainOcclusion(dt) {
+      terrainOcclusionElapsed += dt;
+      if (terrainOcclusionElapsed < 0.4) return;
+      terrainOcclusionElapsed = 0;
+      let culled = 0;
+      terrainOcclusionTargets.forEach((target) => {
+        const hidden = isTerrainOccluded(target);
+        target.objects.forEach((object) => {
+          object.visible = !hidden;
+        });
+        if (hidden) culled++;
+      });
+      terrainOcclusionStats = { total: terrainOcclusionTargets.length, culled };
     }
 
     function distanceToRoadPath(x, z, path) {
@@ -7306,6 +7362,10 @@
     const cityBuildingFallbackRoot = new THREE.Group();
     const cityBuildingModelRoot = new THREE.Group();
     const cityBuildingPlacements = [];
+    const terrainOcclusionTargets = [];
+    const TREE_INSTANCE_CHUNK_SIZE = 1800;
+    let terrainOcclusionElapsed = 0;
+    let terrainOcclusionStats = { total: 0, culled: 0 };
     const cityBuildingModelKeys = ['cityBuildingA', 'cityBuildingB', 'cityBuildingC', 'cityBuildingD', 'cityBuildingGarage'];
     const cityBuildingTextureCache = new WeakMap();
     const worldForestFallbackRoot = new THREE.Group();
@@ -7450,6 +7510,9 @@
       const sources = worldForestTreeModelKeys.map((key) => gameModelTemplates[key]);
       if (!worldForestTreePlacements.length || sources.some((source) => !source)) return;
       worldForestModelRoot.clear();
+      for (let index = terrainOcclusionTargets.length - 1; index >= 0; index--) {
+        if (terrainOcclusionTargets[index].kind === 'forest') terrainOcclusionTargets.splice(index, 1);
+      }
 
       const addTreeInstances = (source, placements) => {
         if (!placements.length) return;
@@ -7457,18 +7520,28 @@
         template.updateMatrixWorld(true);
         const chunks = new Map();
         placements.forEach((placement) => {
-          const chunkX = Math.floor(placement.x / 1800);
-          const chunkZ = Math.floor(placement.z / 1800);
+          const chunkX = Math.floor(placement.x / TREE_INSTANCE_CHUNK_SIZE);
+          const chunkZ = Math.floor(placement.z / TREE_INSTANCE_CHUNK_SIZE);
           const key = `${chunkX},${chunkZ}`;
           let chunk = chunks.get(key);
           if (!chunk) {
             chunk = {
-              centerX: (chunkX + 0.5) * 1800,
-              centerZ: (chunkZ + 0.5) * 1800,
+              centerX: (chunkX + 0.5) * TREE_INSTANCE_CHUNK_SIZE,
+              centerZ: (chunkZ + 0.5) * TREE_INSTANCE_CHUNK_SIZE,
+              minX: Infinity,
+              maxX: -Infinity,
+              minZ: Infinity,
+              maxZ: -Infinity,
+              maxY: -Infinity,
               placements: [],
             };
             chunks.set(key, chunk);
           }
+          chunk.minX = Math.min(chunk.minX, placement.x);
+          chunk.maxX = Math.max(chunk.maxX, placement.x);
+          chunk.minZ = Math.min(chunk.minZ, placement.z);
+          chunk.maxZ = Math.max(chunk.maxZ, placement.z);
+          chunk.maxY = Math.max(chunk.maxY, placement.y + 18 * placement.scale);
           chunk.placements.push(placement);
         });
         const position = new THREE.Vector3();
@@ -7478,13 +7551,15 @@
         const up = new THREE.Vector3(0, 1, 0);
 
         chunks.forEach((chunk) => {
+          const chunkMeshes = [];
           template.traverse((part) => {
             if (!part.isMesh) return;
+            const batchBoundsRadius = Math.ceil(Math.SQRT2 * TREE_INSTANCE_CHUNK_SIZE * 0.5 + 20);
             if (!part.geometry.boundingSphere) {
-              part.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1300);
+              part.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), batchBoundsRadius);
             } else {
               part.geometry.boundingSphere.center.set(0, 0, 0);
-              part.geometry.boundingSphere.radius = Math.max(part.geometry.boundingSphere.radius, 1300);
+              part.geometry.boundingSphere.radius = Math.max(part.geometry.boundingSphere.radius, batchBoundsRadius);
             }
             const batch = new THREE.InstancedMesh(part.geometry, part.material, chunk.placements.length);
             batch.position.set(chunk.centerX, 0, chunk.centerZ);
@@ -7500,7 +7575,19 @@
             batch.castShadow = state.qualityTier !== 'low';
             batch.receiveShadow = true;
             worldForestModelRoot.add(batch);
+            chunkMeshes.push(batch);
           });
+          if (chunkMeshes.length) {
+            terrainOcclusionTargets.push({
+              kind: 'forest',
+              objects: chunkMeshes,
+              x: chunk.centerX,
+              z: chunk.centerZ,
+              halfX: (chunk.maxX - chunk.minX) * 0.5 + 8,
+              halfZ: (chunk.maxZ - chunk.minZ) * 0.5 + 8,
+              y: chunk.maxY,
+            });
+          }
         });
       };
 
@@ -8671,7 +8758,26 @@
         }
       });
       scene.add(island);
+      const islandData = gameState.islands.find((candidate) => candidate.x === x && candidate.z === z);
       gameIslandDecorations.push({ root: island, x, z, radius, seed });
+      const islandOcclusionRadius = radius * 1.16 * 0.98;
+      terrainOcclusionTargets.push({
+        kind: 'island',
+        objects: [island],
+        x,
+        z,
+        halfX: islandOcclusionRadius,
+        halfZ: islandOcclusionRadius,
+        y: radius * 0.6788 - 0.65,
+        ignoredIsland: islandData,
+        points: [
+          [x, z],
+          ...Array.from({ length: 8 }, (_, index) => {
+            const angle = index * Math.PI / 4;
+            return [x + Math.cos(angle) * islandOcclusionRadius, z + Math.sin(angle) * islandOcclusionRadius];
+          }),
+        ],
+      });
       return island;
     }
 
@@ -9808,6 +9914,7 @@
       updateStormRain(dt);
       updateGameCombat(dt);
       updateActiveCamera(dt);
+      updateTerrainOcclusion(dt);
 
       // Render Planar Water Reflection Pass (Medium, High & Ultra tiers)
       updateSkyReflectionCube();
